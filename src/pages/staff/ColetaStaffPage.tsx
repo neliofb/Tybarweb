@@ -103,6 +103,7 @@ export default function ColetaStaffPage() {
     return () => window.removeEventListener('keydown', f)
   }, [retSel])
 
+  useEffect(() => { if (sel) setTimeout(() => document.getElementById('editor-zona')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50) }, [sel])
   const T = (v: number) => Math.max(0, Math.round(v))
   const aoApertar = (p: Ponteiro) => {
     if (modo === 'consultar') return false
@@ -308,39 +309,8 @@ export default function ColetaStaffPage() {
               itens={zonas.map(z => ({ id: z.id, nome: z.nome || '(sem nome)', cor: z.cor, extra: <small className="discreto">{z.tipo}</small> }))} />
           </section>
 
-          <section className="painel painel-fino" aria-label="Camadas do mapa">
-            <h3 style={{ marginTop: 0 }}>Camadas</h3>
-            <label className="linha" style={{ gap: 6 }}><input type="checkbox" checked={camMina} onChange={e => setCamMina(e.target.checked)} /><span className="ponto-cor" style={{ background: '#cd964b' }} aria-hidden="true" />Terreno minerável</label>
-            <label className="linha" style={{ gap: 6 }}><input type="checkbox" checked={camFloresta} onChange={e => setCamFloresta(e.target.checked)} />
-              <span className="ponto-cor" style={{ background: 'linear-gradient(90deg,#9c7a4a,#5fae6a,#d2573c,#9fc9e8,#6b5a7a,#f0c040)' }} aria-hidden="true" />Florestas (cor pela madeira da zona)</label>
-            <label className="linha" style={{ gap: 6 }}><input type="checkbox" checked={camSem} onChange={e => setCamSem(e.target.checked)} /><span className="ponto-cor" style={{ background: 'repeating-linear-gradient(45deg,#fff 0 2px,transparent 2px 5px)' }} aria-hidden="true" />Sem zona (hachura: ferro e madeira comum)</label>
-            <label className="linha" style={{ gap: 6 }}><input type="checkbox" checked={rotulos} onChange={e => setRotulos(e.target.checked)} />Rótulos das zonas</label>
-            <label className="linha" style={{ gap: 6 }}><input type="checkbox" checked={marcadores} onChange={e => setMarcadores(e.target.checked)} />Veios ◆ e árvores ▲ especiais{de.dados ? ` (${de.dados.pedras.length}/${de.dados.arvores.length})` : ''}</label>
-            <label className="campo-fauna largo" style={{ marginTop: 6 }}><span>Mostrar só zonas com</span>
-              <select className="entrada" value={filtro} onChange={e => setFiltro(e.target.value)} aria-label="Filtro por recurso">
-                <option value="">Todos os recursos</option>
-                <optgroup label="Minérios">{(tipos?.minerios ?? []).map(o => <option key={o.tipo} value={'mina:' + o.tipo}>{o.nome}</option>)}</optgroup>
-                <optgroup label="Madeiras">{(tipos?.madeiras ?? []).map(o => <option key={o.tipo} value={'madeira:' + o.tipo}>{o.nome}</option>)}</optgroup>
-                <optgroup label="Extras">{(tipos?.extras ?? []).map(o => <option key={o.id} value={'extra:' + o.id}>{o.nome}</option>)}</optgroup>
-              </select></label>
-            {filtro && <p className="discreto" style={{ margin: '4px 0 0' }}>Acende as zonas que têm o recurso; quanto mais forte, maior o peso (ou a chance).</p>}
-          </section>
-
-          {tipos && <PontoInfo ponto={ponto} zonas={zonas} tipos={tipos} camada={camada} fechar={() => setPonto(null)} />}
-
-          <section className="painel painel-fino">
-            <h3 style={{ marginTop: 0 }}>Como usar</h3>
-            <ol className="discreto" style={{ paddingLeft: 18, margin: 0 }}>
-              <li>+ Nova zona e pinte a área (pincel, quadrado, círculo; borracha tira).</li>
-              <li>Dê nome e escolha mina, floresta ou ambos.</li>
-              <li>Marque os minérios/madeiras que saem ali. Pesos: todos 0 = sorteio clássico por perícia (mais raro primeiro); com pesos, sorteia entre os liberados pela perícia, na proporção.</li>
-              <li>Extras: chance por golpe bem-sucedido (desmarcado = padrão do jogo). Os talentos continuam valendo.</li>
-              <li>Áreas sobrepostas: vale a menor. Fora de zona: ferro e madeira comum. Aperte Salvar.</li>
-            </ol>
-          </section>
-
           {zona && (
-            <section className="painel painel-fino form-zona" aria-label={'Zona ' + zona.nome}>
+            <section id="editor-zona" className="painel painel-fino form-zona" aria-label={'Zona ' + zona.nome}>
               <div className="linha linha-entre"><h3 style={{ margin: 0 }}>Zona</h3><button className="btn btn-perigo btn-p" onClick={() => setApagar(zona)}>Apagar zona</button></div>
               <label className="campo-fauna largo"><span>Nome</span>
                 <input className="entrada" value={zona.nome} maxLength={60} onChange={e => mudar(zona.id, z => ({ ...z, nome: e.target.value }))} /></label>
@@ -388,6 +358,38 @@ export default function ColetaStaffPage() {
               </div>
             </section>
           )}
+
+          <section className="painel painel-fino" aria-label="Camadas do mapa">
+            <h3 style={{ marginTop: 0 }}>Camadas</h3>
+            <label className="linha" style={{ gap: 6 }}><input type="checkbox" checked={camMina} onChange={e => setCamMina(e.target.checked)} /><span className="ponto-cor" style={{ background: '#cd964b' }} aria-hidden="true" />Terreno minerável</label>
+            <label className="linha" style={{ gap: 6 }}><input type="checkbox" checked={camFloresta} onChange={e => setCamFloresta(e.target.checked)} />
+              <span className="ponto-cor" style={{ background: 'linear-gradient(90deg,#9c7a4a,#5fae6a,#d2573c,#9fc9e8,#6b5a7a,#f0c040)' }} aria-hidden="true" />Florestas (cor pela madeira da zona)</label>
+            <label className="linha" style={{ gap: 6 }}><input type="checkbox" checked={camSem} onChange={e => setCamSem(e.target.checked)} /><span className="ponto-cor" style={{ background: 'repeating-linear-gradient(45deg,#fff 0 2px,transparent 2px 5px)' }} aria-hidden="true" />Sem zona (hachura: ferro e madeira comum)</label>
+            <label className="linha" style={{ gap: 6 }}><input type="checkbox" checked={rotulos} onChange={e => setRotulos(e.target.checked)} />Rótulos das zonas</label>
+            <label className="linha" style={{ gap: 6 }}><input type="checkbox" checked={marcadores} onChange={e => setMarcadores(e.target.checked)} />Veios ◆ e árvores ▲ especiais{de.dados ? ` (${de.dados.pedras.length}/${de.dados.arvores.length})` : ''}</label>
+            <label className="campo-fauna largo" style={{ marginTop: 6 }}><span>Mostrar só zonas com</span>
+              <select className="entrada" value={filtro} onChange={e => setFiltro(e.target.value)} aria-label="Filtro por recurso">
+                <option value="">Todos os recursos</option>
+                <optgroup label="Minérios">{(tipos?.minerios ?? []).map(o => <option key={o.tipo} value={'mina:' + o.tipo}>{o.nome}</option>)}</optgroup>
+                <optgroup label="Madeiras">{(tipos?.madeiras ?? []).map(o => <option key={o.tipo} value={'madeira:' + o.tipo}>{o.nome}</option>)}</optgroup>
+                <optgroup label="Extras">{(tipos?.extras ?? []).map(o => <option key={o.id} value={'extra:' + o.id}>{o.nome}</option>)}</optgroup>
+              </select></label>
+            {filtro && <p className="discreto" style={{ margin: '4px 0 0' }}>Acende as zonas que têm o recurso; quanto mais forte, maior o peso (ou a chance).</p>}
+          </section>
+
+          {tipos && <PontoInfo ponto={ponto} zonas={zonas} tipos={tipos} camada={camada} fechar={() => setPonto(null)} />}
+
+          <section className="painel painel-fino">
+            <h3 style={{ marginTop: 0 }}>Como usar</h3>
+            <ol className="discreto" style={{ paddingLeft: 18, margin: 0 }}>
+              <li>+ Nova zona e pinte a área (pincel, quadrado, círculo; borracha tira).</li>
+              <li>Dê nome e escolha mina, floresta ou ambos.</li>
+              <li>Marque os minérios/madeiras que saem ali. Pesos: todos 0 = sorteio clássico por perícia (mais raro primeiro); com pesos, sorteia entre os liberados pela perícia, na proporção.</li>
+              <li>Extras: chance por golpe bem-sucedido (desmarcado = padrão do jogo). Os talentos continuam valendo.</li>
+              <li>Áreas sobrepostas: vale a menor. Fora de zona: ferro e madeira comum. Aperte Salvar.</li>
+            </ol>
+          </section>
+
         </aside>
       </div>
 
