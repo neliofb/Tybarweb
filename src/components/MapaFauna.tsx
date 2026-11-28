@@ -30,6 +30,8 @@ interface Props {
   /** o gesto da página virou pinça (segundo dedo): desistir do que estava fazendo */
   aoCancelar?: () => void
   cursor?: string
+  /** camadas extras (canvas/img em coordenadas de tile) entre as zonas e o svg */
+  camadas?: ReactNode
   rotulo: string
   children?: (escala: number) => ReactNode
   altura?: string
@@ -242,6 +244,7 @@ export default function MapaFauna(p: Props) {
           {alta > 0 && <img src={`/media/mapa/felucca_${alta}.webp`} alt="" draggable={false} style={camadaImg} />}
           <canvas ref={canvasBiomas} aria-hidden="true" style={{ ...camada, width: mapa.colunas * 8, height: mapa.linhas * 8, imageRendering: 'pixelated', display: p.mostrarBiomas === false ? 'none' : undefined }} />
           <canvas ref={canvasZonas} aria-hidden="true" style={{ ...camada, imageRendering: 'pixelated', display: p.mostrarZonas === false ? 'none' : undefined }} />
+          {p.camadas}
           <svg viewBox={`0 0 ${L} ${A}`} style={{ ...camada, overflow: 'visible' }} aria-hidden="true">
             {p.children?.(vista.s)}
           </svg>

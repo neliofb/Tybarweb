@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getMapaFauna, Retangulo, dentro, celulasDe, celulasForma, retangulosDe, CEL } from '../../api/fauna'
-import { getZonasColeta, getTiposColeta, salvarZonasColeta, normalizarZonas, ZonaColeta, ItemZona, TipoZona } from '../../api/coleta'
+import { getZonasColeta, getTiposColeta, getEspeciaisColeta, salvarZonasColeta, normalizarZonas, ZonaColeta, ItemZona, TipoZona, TiposColeta } from '../../api/coleta'
+import { useCamada, celulaDe } from '../../api/coletaCamada'
+import { FAIXAS, chancesRecurso, chanceExtra, fracaoRecurso, principais, zonaEm } from '../../api/coletaChance'
+import CamadaColeta from '../../components/CamadaColeta'
 import { msgErro } from '../../api/site'
 import MapaFauna, { Ponteiro, ListaMarcavel } from '../../components/MapaFauna'
 import { CabecalhoPagina, Carregando, Erro, Modal, useDados, useTitulo } from '../../components/ui'
 
-type Modo = 'mover' | 'desenhar' | 'pincel' | 'quadrado' | 'circulo' | 'borracha'
+type Modo = 'consultar' | 'mover' | 'desenhar' | 'pincel' | 'quadrado' | 'circulo' | 'borracha'
 type Arrasto =
   | { tipo: 'desenhar'; x0: number; y0: number; x1: number; y1: number }
   | { tipo: 'pintar'; apagar: boolean; cels: Set<number>; ux: number; uy: number }
@@ -14,6 +17,7 @@ type Arrasto =
   | { tipo: 'alca'; i: number; canto: string; orig: Retangulo }
 
 const FERRAMENTAS: { id: Modo; rotulo: string; dica: string }[] = [
+  { id: 'consultar', rotulo: 'ⓘ Consultar', dica: 'Clique num ponto do mapa para ver a zona e as chances de cada recurso' },
   { id: 'mover', rotulo: '✥ Escolher / mover', dica: 'Arrastar o mapa, escolher, mover e redimensionar retângulos' },
   { id: 'desenhar', rotulo: '▭ Retângulo', dica: 'Arraste para criar um retângulo' },
   { id: 'pincel', rotulo: '🖌 Pincel', dica: 'Pinta arrastando (grade de 8x8 tiles)' },
@@ -37,11 +41,13 @@ export default function ColetaStaffPage() {
   const dm = useDados(getMapaFauna)
   const dz = useDados(getZonasColeta)
   const dt = useDados(getTiposColeta)
+  const de = useDados(getEspeciaisColeta)
+  const camada = useCamada()
   const [zonas, setZonas] = useState<ZonaColeta[]>([])
   const [sel, setSel] = useState<string | null>(null)
   const [vis, setVis] = useState<Set<string>>(new Set())
   const [retSel, setRetSel] = useState<number | null>(null)
-  const [modo, setModo] = useState<Modo>('mover')
+  const [modo, setModo] = useState<Modo>('consultar')
   const [arrasto, setArrasto] = useState<Arrasto | null>(null)
   const [sujo, setSujo] = useState(false)
   const [salvando, setSalvando] = useState(false)
@@ -49,8 +55,15 @@ export default function ColetaStaffPage() {
   const [apagar, setApagar] = useState<ZonaColeta | null>(null)
   const [tamanho, setTamanho] = useState(48)
   const [pairar, setPairar] = useState<{ x: number; y: number } | null>(null)
+  const [camMina, setCamMina] = useState(true)
+  const [camFloresta, setCamFloresta] = useState(true)
+  const [camSem, setCamSem] = useState(true)
+  const [rotulos, setRotulos] = useState(true)
+  const [marcadores, setMarcadores] = useState(true)
+  const [filtro, setFiltro] = useState('')
+  const [ponto, setPonto] = useState<{ x: number; y: number } | null>(null)
 
-  useEffect(() => { if (dz.dados) setZonas(dz.dados) }, [dz.dados])
+  useEffect(() => { if (dz.dados) { setZonas(dz.dados); setVis(v => v.size ? v : new Set(dz.dados!.map(z => z.id))) } }, [dz.dados])
   useEffect(() => {
     if (!sujo) return
     const f = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
@@ -92,6 +105,7 @@ export default function ColetaStaffPage() {
 
   const T = (v: number) => Math.max(0, Math.round(v))
   const aoApertar = (p: Ponteiro) => {
+    if (modo === 'consultar') return false
     const x = T(p.x), y = T(p.y)
     if (modo === 'desenhar') { setArrasto({ tipo: 'desenhar', x0: x, y0: y, x1: x, y1: y }); return true }
     if (modo === 'pincel' || modo === 'borracha') {
@@ -228,20 +242,39 @@ export default function ColetaStaffPage() {
           <MapaFauna mapa={mapa} rotulo="Editor de zonas de coleta" biomasVisiveis={new Set()} zonasVisiveis={new Set()}
             cursor={modo === 'mover' ? undefined : usaTamanho ? 'none' : 'crosshair'}
             aoApertar={aoApertar} aoMover={aoMover} aoSoltar={aoSoltar} aoCancelar={() => setArrasto(null)} aoPairar={setPairar}
-            aoTocar={(x, y) => { if (modo === 'mover') { const z = [...zonas].reverse().find(z => vis.has(z.id) && z.retangulos.some(r => dentro(r, x, y))); escolher(z?.id ?? null); if (z) setRetSel(z.retangulos.findIndex(r => dentro(r, x, y))) } }}>
+            camadas={<CamadaColeta camada={camada} zonas={zonas} tipos={tipos ?? null} mina={camMina} floresta={camFloresta} semZona={camSem} filtro={filtro} />}
+            aoTocar={(x, y) => { setPonto({ x, y }); if (modo === 'mover') { const z = [...zonas].reverse().find(z => vis.has(z.id) && z.retangulos.some(r => dentro(r, x, y))); escolher(z?.id ?? null); if (z) setRetSel(z.retangulos.findIndex(r => dentro(r, x, y))) } }}>
             {s => (
               <g>
-                {zonas.filter(z => vis.has(z.id) && z.id !== sel).map(z => z.retangulos.map((r, i) =>
-                  <rect key={z.id + i} x={r.x} y={r.y} width={r.largura} height={r.altura} fill={z.cor} fillOpacity={.35} stroke={z.cor} strokeWidth={1.2 / s} />))}
+                {zonas.filter(z => (filtro || vis.has(z.id)) && z.id !== sel).map(z => {
+                  const f = filtro && tipos ? fracaoRecurso(z, filtro, tipos) : -1
+                  const op = f < 0 ? .35 : f > 0 ? .15 + .6 * f : .04
+                  return z.retangulos.map((r, i) =>
+                    <rect key={z.id + i} x={r.x} y={r.y} width={r.largura} height={r.altura} fill={z.cor} fillOpacity={op} stroke={z.cor} strokeOpacity={f === 0 ? .25 : 1} strokeWidth={1.2 / s} />)
+                })}
                 {zona && zona.retangulos.map((r, i) => (
                   <rect key={i} data-ret={i} x={r.x} y={r.y} width={r.largura} height={r.altura} fill={zona.cor} fillOpacity={i === retSel ? .55 : .4}
                     stroke={i === retSel ? '#fff' : '#ecd38a'} strokeWidth={(i === retSel ? 2 : 1.2) / s} shapeRendering="crispEdges" style={{ cursor: modo === 'mover' ? 'move' : undefined }} />
                 ))}
-                {zonas.filter(z => vis.has(z.id) && z.retangulos.length).map(z => {
+                {rotulos && zonas.filter(z => (filtro || vis.has(z.id)) && z.retangulos.length).map(z => {
                   const r = z.retangulos.reduce((m, q) => (q.largura * q.altura > m.largura * m.altura ? q : m), z.retangulos[0])
                   const fonte = Math.min(20 / s, r.largura / 4.5, r.altura / 1.6)
-                  return fonte * s < 8 ? null : <text key={z.id + 't'} x={r.x + r.largura / 2} y={r.y + r.altura / 2} textAnchor="middle" dominantBaseline="middle" fontSize={fonte} fontWeight={700} fill="#fff" stroke="#000" strokeWidth={fonte / 7} paintOrder="stroke" style={{ pointerEvents: 'none' }}>{z.nome}</text>
+                  if (fonte * s < 8) return null
+                  const itens = principais(z, tipos ?? null).join(' · ')
+                  const f2 = Math.min(fonte * .62, r.largura / Math.max(8, itens.length * .55))
+                  const mostraItens = !!itens && f2 * s >= 7 && r.altura > fonte * 2.4
+                  return <g key={z.id + 't'} style={{ pointerEvents: 'none' }}>
+                    <text x={r.x + r.largura / 2} y={r.y + r.altura / 2 - (mostraItens ? f2 * .7 : 0)} textAnchor="middle" dominantBaseline="middle" fontSize={fonte} fontWeight={700} fill="#fff" stroke="#000" strokeWidth={fonte / 7} paintOrder="stroke">{z.nome}</text>
+                    {mostraItens && <text x={r.x + r.largura / 2} y={r.y + r.altura / 2 + fonte * .6} textAnchor="middle" dominantBaseline="middle" fontSize={f2} fontWeight={600} fill="#ecd38a" stroke="#000" strokeWidth={f2 / 6} paintOrder="stroke">{itens}</text>}
+                  </g>
                 })}
+                {marcadores && de.dados && <>
+                  {de.dados.pedras.map((p, i) => <path key={'pv' + i} transform={`translate(${p.x} ${p.y}) scale(${Math.max(1.2, 7 / s)})`} d="M0 -1 L1 0 L0 1 L-1 0 Z" fill="#4fd8ff" stroke="#003a4d" strokeWidth={.25} style={{ pointerEvents: 'none' }}><title>Veio especial ({p.x}, {p.y})</title></path>)}
+                  {de.dados.arvores.map((p, i) => <path key={'ar' + i} transform={`translate(${p.x} ${p.y}) scale(${Math.max(1.2, 7 / s)})`} d="M0 -1 L1 .8 L-1 .8 Z" fill="#7dff6a" stroke="#0b3d00" strokeWidth={.25} style={{ pointerEvents: 'none' }}><title>Árvore especial ({p.x}, {p.y})</title></path>)}
+                </>}
+                {ponto && <g transform={`translate(${ponto.x} ${ponto.y}) scale(${1 / s})`} style={{ pointerEvents: 'none' }}>
+                  <circle r={9} fill="none" stroke="#fff" strokeWidth={2.5} /><circle r={9} fill="none" stroke="#000" strokeWidth={1} /><circle r={2} fill="#fff" />
+                </g>}
                 {zona && retSel !== null && zona.retangulos[retSel] && modo === 'mover' && (() => {
                   const r = zona.retangulos[retSel], h = 10 / s
                   const cantos: [string, number, number, string][] = [['no', r.x, r.y, 'nwse-resize'], ['nl', r.x + r.largura, r.y, 'nesw-resize'], ['so', r.x, r.y + r.altura, 'nesw-resize'], ['sl', r.x + r.largura, r.y + r.altura, 'nwse-resize']]
@@ -274,6 +307,26 @@ export default function ColetaStaffPage() {
             <ListaMarcavel titulo="Mostrar no mapa" marcados={vis} mudar={setVis} escolhido={sel} aoEscolher={id => escolher(id === sel ? null : id)} vazio="Nenhuma zona ainda: use + Nova zona e pinte."
               itens={zonas.map(z => ({ id: z.id, nome: z.nome || '(sem nome)', cor: z.cor, extra: <small className="discreto">{z.tipo}</small> }))} />
           </section>
+
+          <section className="painel painel-fino" aria-label="Camadas do mapa">
+            <h3 style={{ marginTop: 0 }}>Camadas</h3>
+            <label className="linha" style={{ gap: 6 }}><input type="checkbox" checked={camMina} onChange={e => setCamMina(e.target.checked)} /><span className="ponto-cor" style={{ background: '#cd964b' }} aria-hidden="true" />Terreno minerável</label>
+            <label className="linha" style={{ gap: 6 }}><input type="checkbox" checked={camFloresta} onChange={e => setCamFloresta(e.target.checked)} />
+              <span className="ponto-cor" style={{ background: 'linear-gradient(90deg,#9c7a4a,#5fae6a,#d2573c,#9fc9e8,#6b5a7a,#f0c040)' }} aria-hidden="true" />Florestas (cor pela madeira da zona)</label>
+            <label className="linha" style={{ gap: 6 }}><input type="checkbox" checked={camSem} onChange={e => setCamSem(e.target.checked)} /><span className="ponto-cor" style={{ background: 'repeating-linear-gradient(45deg,#fff 0 2px,transparent 2px 5px)' }} aria-hidden="true" />Sem zona (hachura: ferro e madeira comum)</label>
+            <label className="linha" style={{ gap: 6 }}><input type="checkbox" checked={rotulos} onChange={e => setRotulos(e.target.checked)} />Rótulos das zonas</label>
+            <label className="linha" style={{ gap: 6 }}><input type="checkbox" checked={marcadores} onChange={e => setMarcadores(e.target.checked)} />Veios ◆ e árvores ▲ especiais{de.dados ? ` (${de.dados.pedras.length}/${de.dados.arvores.length})` : ''}</label>
+            <label className="campo-fauna largo" style={{ marginTop: 6 }}><span>Mostrar só zonas com</span>
+              <select className="entrada" value={filtro} onChange={e => setFiltro(e.target.value)} aria-label="Filtro por recurso">
+                <option value="">Todos os recursos</option>
+                <optgroup label="Minérios">{(tipos?.minerios ?? []).map(o => <option key={o.tipo} value={'mina:' + o.tipo}>{o.nome}</option>)}</optgroup>
+                <optgroup label="Madeiras">{(tipos?.madeiras ?? []).map(o => <option key={o.tipo} value={'madeira:' + o.tipo}>{o.nome}</option>)}</optgroup>
+                <optgroup label="Extras">{(tipos?.extras ?? []).map(o => <option key={o.id} value={'extra:' + o.id}>{o.nome}</option>)}</optgroup>
+              </select></label>
+            {filtro && <p className="discreto" style={{ margin: '4px 0 0' }}>Acende as zonas que têm o recurso; quanto mais forte, maior o peso (ou a chance).</p>}
+          </section>
+
+          {tipos && <PontoInfo ponto={ponto} zonas={zonas} tipos={tipos} camada={camada} fechar={() => setPonto(null)} />}
 
           <section className="painel painel-fino">
             <h3 style={{ marginTop: 0 }}>Como usar</h3>
@@ -344,5 +397,43 @@ export default function ColetaStaffPage() {
         <p>A zona “{apagar?.nome}” some da lista. Só vale no jogo depois de Salvar.</p>
       </Modal>
     </div>
+  )
+}
+
+const pctF = (p: number) => p <= 0 ? '—' : p >= .9995 ? '100%' : (Math.round(p * 1000) / 10).toString().replace('.', ',') + '%'
+
+/** Painel "neste ponto": zona que vale (menor área) e a chance de cada recurso por faixa de perícia (regra do SistemaDeColeta). */
+function PontoInfo({ ponto, zonas, tipos, camada, fechar }: { ponto: { x: number; y: number } | null; zonas: ZonaColeta[]; tipos: TiposColeta; camada: ReturnType<typeof useCamada>; fechar: () => void }) {
+  if (!ponto) return <section className="painel painel-fino"><h3 style={{ marginTop: 0 }}>Neste ponto</h3><p className="discreto" style={{ margin: 0 }}>Clique no mapa (ferramenta Consultar ou Escolher) para ver a zona e as chances.</p></section>
+  const zm = zonaEm(zonas, ponto.x, ponto.y, true), zw = zonaEm(zonas, ponto.x, ponto.y, false)
+  const c = camada ? celulaDe(camada, ponto.x, ponto.y) : null
+  const cabeca = (rotulo: string) => <thead><tr><th style={{ textAlign: 'left' }}>{rotulo}</th>{FAIXAS.map(f => <th key={f} style={{ textAlign: 'right' }}>{f}</th>)}</tr></thead>
+  const tabela = (rotulo: string, tab: TiposColeta['minerios'], z: ZonaColeta | null, mina: boolean) => {
+    const cols = FAIXAS.map(f => chancesRecurso(tab, z, mina, f))
+    return (
+      <table className="tabela-chance" style={{ width: '100%', fontSize: '.85em', borderCollapse: 'collapse' }}>
+        {cabeca(rotulo)}
+        <tbody>{tab.map((d, i) => cols.some(cc => cc[i].p > 0) && (
+          <tr key={d.tipo}><td>{d.nome}</td>{cols.map((cc, j) => <td key={j} style={{ textAlign: 'right' }}>{pctF(cc[i].p)}</td>)}</tr>
+        ))}</tbody>
+      </table>
+    )
+  }
+  return (
+    <section className="painel painel-fino" aria-label="Neste ponto">
+      <div className="linha linha-entre"><h3 style={{ margin: 0 }}>Neste ponto <small className="discreto">({ponto.x}, {ponto.y})</small></h3><button className="btn btn-2 btn-p" onClick={fechar} aria-label="Fechar">✕</button></div>
+      {c && <p className="discreto" style={{ margin: '4px 0' }}>Bloco 8x8: {c.mine > 0 ? `${Math.round(c.mine)}/64 tiles mineráveis` : 'sem terreno minerável'}{c.arv > 0 ? `, ${Math.round(c.arv)} árvore(s)` : ''}{c.cons ? ', com construção' : ''}.</p>}
+      <p style={{ margin: '4px 0' }}><strong>Mineração:</strong> {zm ? <><span className="ponto-cor" style={{ background: zm.cor, display: 'inline-block' }} /> {zm.nome}</> : 'sem zona (só ferro)'}</p>
+      {tabela('Minério por perícia', tipos.minerios, zm, true)}
+      <p style={{ margin: '8px 0 4px' }}><strong>Madeira:</strong> {zw ? <><span className="ponto-cor" style={{ background: zw.cor, display: 'inline-block' }} /> {zw.nome}</> : 'sem zona (só lenha comum)'}</p>
+      {tabela('Madeira por perícia', tipos.madeiras, zw, false)}
+      <p style={{ margin: '8px 0 4px' }}><strong>Extras por golpe</strong> <small className="discreto">(só se a perícia alcança)</small></p>
+      <table className="tabela-chance" style={{ width: '100%', fontSize: '.85em', borderCollapse: 'collapse' }}>
+        {cabeca('Extra')}
+        <tbody>{tipos.extras.map(e => { const x = chanceExtra(e, zm); return (
+          <tr key={e.id}><td>{e.nome.replace(/ \(.*/, '')}{x.daZona ? ' *' : ''}</td>{FAIXAS.map(f => <td key={f} style={{ textAlign: 'right' }}>{pctF(f >= x.periciaMin ? x.chance : 0)}</td>)}</tr>) })}</tbody>
+      </table>
+      <p className="discreto" style={{ margin: '4px 0 0' }}>Colunas = perícia 0, 40, 60, 80, 100. * = chance definida pela zona. Os talentos não entram na conta.</p>
+    </section>
   )
 }

@@ -8,6 +8,7 @@ import regrasReais from '../data/regras_ficha.json'
 import { TIPOS_LIVRO } from './site'
 import bestiario from './mock-bestiario.json'
 import { mapaFauna, salvarZonasMock } from './mock-fauna'
+import { tiposColetaMock, zonasColetaMock, especiaisMock, salvarColetaMock } from './mock-coleta'
 import receitas from '../../../tools/oficios/receitas.json'
 
 // ── Códice: lê os .txt reais e converte de forma simples (o servidor fará a conversão de verdade) ──
@@ -174,6 +175,10 @@ const staff = () => ['admin', 'gm'].includes(usuario)
 const admin = () => usuario === 'admin'
 rota('get', '/api/fauna/mapa', () => ok(mapaFauna(logado() && staff())))
 rota('post', '/api/staff/fauna/zonas', (_m, b) => staff() ? salvarZonasMock(b) : falha(403, 'Só staff.'))
+rota('get', '/api/staff/coleta', () => staff() ? ok(zonasColetaMock) : falha(403, 'Só staff.'))
+rota('get', '/api/staff/coleta/tipos', () => staff() ? ok(tiposColetaMock) : falha(403, 'Só staff.'))
+rota('get', '/api/staff/coleta/especiais', () => staff() ? ok(especiaisMock) : falha(403, 'Só staff.'))
+rota('post', '/api/staff/coleta', (_m, b) => staff() ? salvarColetaMock(b) : falha(403, 'Só staff.'))
 let niveisMock: any[] = [
   { id: 'r1', nome: 'Arredores de Zharkia', periciaMin: 0, periciaMax: 20, cor: '#4caf50', retangulos: [{ x: 2700, y: 1150, largura: 420, altura: 330 }] },
   { id: 'r2', nome: 'Estreito', periciaMin: 20, periciaMax: 40, cor: '#4caf50', retangulos: [{ x: 2675, y: 900, largura: 520, altura: 260 }] },

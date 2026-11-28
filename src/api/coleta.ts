@@ -34,3 +34,9 @@ export const salvarZonasColeta = (zs: ZonaColeta[]) =>
       retangulos: z.retangulos.map(r => ({ x: Math.round(r.x), y: Math.round(r.y), largura: Math.round(r.largura), altura: Math.round(r.altura) })),
     })),
   })
+
+export interface Especiais { pedras: { x: number; y: number }[]; arvores: { x: number; y: number }[] }
+/** Veios e árvores especiais do mundo (GET staff, Counselor+). Servidor antigo sem a rota: lista vazia. */
+export const getEspeciaisColeta = () =>
+  api.get<any>('/api/staff/coleta/especiais').then(r => ({ data: { pedras: r.data?.pedras ?? [], arvores: r.data?.arvores ?? [] } as Especiais }))
+    .catch(() => ({ data: { pedras: [], arvores: [] } as Especiais }))
