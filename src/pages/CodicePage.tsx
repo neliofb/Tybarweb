@@ -9,6 +9,8 @@ async function lerCapitulo(id: string) {
   if (!cache.has(id)) cache.set(id, (await getCapitulo(id)).data)
   return cache.get(id)!
 }
+// Teaser "Tempos Atuais" (ano 484); pode apontar para o R2 via VITE_TEASER_URL.
+const TEASER = import.meta.env.VITE_TEASER_URL ?? '/media/tempos-atuais.mp4'
 const semAcento = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const textoPuro = (html: string) => {
   const d = document.createElement('div'); d.innerHTML = html; return d.textContent ?? ''
@@ -121,6 +123,15 @@ export default function CodicePage() {
           </aside>
 
           <div>
+            {!id && busca.trim().length < 3 && (
+              <section className="painel" style={{ marginBottom: 20, padding: 8 }} aria-label="Teaser dos Tempos Atuais">
+                <video controls preload="none" poster="/media/tempos-atuais.jpg" style={{ width: '100%', display: 'block', borderRadius: 4, background: '#000', aspectRatio: '16/9' }}>
+                  <source src={TEASER} type="video/mp4" />
+                  Seu navegador não toca vídeo. <a href={TEASER}>Baixe o teaser</a>.
+                </video>
+                <p className="texto-2" style={{ padding: '10px 8px 2px' }}>Teaser dos <b>Tempos Atuais</b> (ano 484): o estado de Tybar no momento em que a sua história começa.</p>
+              </section>
+            )}
             {busca.trim().length >= 3 && (
               <section className="painel" style={{ marginBottom: 20, padding: 0 }} aria-live="polite">
                 <div className="linha linha-entre" style={{ padding: '12px 16px' }}>

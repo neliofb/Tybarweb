@@ -34,6 +34,8 @@ const EsfolarStaffPage = lazy(() => import('./pages/staff/EsfolarStaffPage'))
 const MateriaisStaffPage = lazy(() => import('./pages/staff/MateriaisStaffPage'))
 const CombateStaffPage = lazy(() => import('./pages/staff/CombateStaffPage'))
 const EscreverLivroPage = lazy(() => import('./pages/EscreverLivroPage'))
+const DenunciarPage = lazy(() => import('./pages/DenunciarPage'))
+const ReportsStaffPage = lazy(() => import('./pages/staff/ReportsStaffPage'))
 const LivrosStaffPage = lazy(() => import('./pages/staff/LivrosStaffPage'))
 const BuildsOficiaisPage = lazy(() => import('./pages/staff/BuildsOficiaisPage'))
 
@@ -76,9 +78,11 @@ export default function App() {
             <Route path="staff/talentos" element={<SoStaff><TalentosPage staff /></SoStaff>} />
             <Route path="escrever-livro" element={<SoLogado><EscreverLivroPage /></SoLogado>} />
             <Route path="minhas-builds" element={<SoLogado><MinhasBuildsPage /></SoLogado>} />
+            <Route path="denunciar" element={<SoLogado><DenunciarPage /></SoLogado>} />
 
             <Route path="staff" element={<SoStaff><StaffHomePage /></SoStaff>} />
             <Route path="staff/pedidos" element={<SoStaff><PedidosPage /></SoStaff>} />
+            <Route path="staff/reports" element={<SoStaff><ReportsStaffPage /></SoStaff>} />
             <Route path="staff/jogadores" element={<SoStaff admin><JogadoresPage /></SoStaff>} />
             <Route path="staff/livros" element={<SoStaff><LivrosStaffPage /></SoStaff>} />
             <Route path="staff/builds" element={<SoStaff><BuildsOficiaisPage /></SoStaff>} />

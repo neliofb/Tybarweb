@@ -6,6 +6,8 @@ import { useSessao } from '../auth'
 const DISCORD = import.meta.env.VITE_DISCORD_CONVITE ?? 'https://discord.gg/'
 const LAUNCHER = import.meta.env.VITE_LAUNCHER_URL ?? ''
 const LAUNCHER_MAC = import.meta.env.VITE_LAUNCHER_MAC_URL ?? ''
+// Teaser "Tempos Atuais" (ano 484). Fica em /media por padrão; pode apontar para o R2 via VITE_TEASER_URL.
+const TEASER = import.meta.env.VITE_TEASER_URL ?? '/media/tempos-atuais.mp4'
 
 const POVOS = [
   { id: 'Thuriano', nome: 'Thuriões', txt: 'Homens do norte. Força, coragem e honra.' },
@@ -73,6 +75,29 @@ export default function HomePage() {
             </div>
           </div>
           <Midia fontes={['/media/codice.jpg', '/media/codice.png']} alt="Arte do Códice de Tybar" rotulo="Códice" className="painel" style={{ aspectRatio: '16/9', padding: 0, borderRadius: 6 }} />
+        </div>
+      </section>
+
+      <section className="secao" aria-labelledby="agora-t">
+        <div className="secao-int" style={{ maxWidth: 1000 }}>
+          <div className="secao-cab">
+            <div className="sobretitulo">Tempos Atuais · Ano 484</div>
+            <h2 id="agora-t">O que você precisa saber para começar</h2>
+            <p>Dois minutos de mundo antes de pisar nele. Este é o estado de Tybar no momento em que a sua história começa.</p>
+          </div>
+          <div className="painel" style={{ padding: 8 }}>
+            <video controls preload="none" poster="/media/tempos-atuais.jpg" style={{ width: '100%', display: 'block', borderRadius: 4, background: '#000', aspectRatio: '16/9' }}>
+              <source src={TEASER} type="video/mp4" />
+              Seu navegador não toca vídeo. <a href={TEASER}>Baixe o teaser</a>.
+            </video>
+          </div>
+          <div style={{ marginTop: 22, maxWidth: 760, marginInline: 'auto' }}>
+            <p>No inverno de <b>468</b>, o rei Doran foi encontrado morto e o trono ficou vazio. Desde então, quem governa é o <b>regente Calder</b>, Grão-Mestre dos Cavaleiros de Rothen — até que os deuses decidam. Nos becos do porto e no fundo das minas, o <b>Mesum</b> voltou, e o Clero treina em segredo <b>paladinos sem brasão</b> para caçá-lo.</p>
+            <p>Os <b>Numajenes</b> se levantam contra a Dívida de Raiz, o <b>deserto de Aquil</b> se fechou aos humanos e, no norte, algo desceu das tempestades. Duas crianças nasceram no dia da morte do rei, e só uma delas pode herdar o trono — ou talvez nenhuma.</p>
+          </div>
+          <div style={{ textAlign: 'center', marginTop: 10 }}>
+            <Link to={'/codice?busca=' + encodeURIComponent('Tempos Atuais')} className="btn btn-2">Ler no Códice</Link>
+          </div>
         </div>
       </section>
 

@@ -325,6 +325,41 @@ export const editarLivroStaff = (id: string, b: { titulo: string; paginas: strin
 export const excluirLivroStaff = (id: string) => api.post<{ ok: boolean; apagado: boolean }>('/api/staff/livros/' + enc(id) + '/excluir')
 export const recusarLivro = (id: string, motivo: string) => api.post('/api/staff/livros/' + enc(id) + '/recusar', { motivo })
 
+// ── Denúncias da comunidade (reports) ───────────────────────────────
+export type TipoReport = 'advertencia' | 'expulsao'
+export type EstadoReport = 'ativo' | 'resolvido' | 'arquivado'
+/** 5 pedidos de expulsão de contas diferentes → candidato a ban pela comunidade. */
+export const GATILHO_EXPULSAO = 5
+
+/** Resultado da busca: o denunciante só vê o nome do personagem (nunca conta/Discord). */
+export interface PersonagemBusca { nome: string; serial: number }
+/** Como o denunciante vê a própria denúncia (sem conta/Discord do alvo). */
+export interface MeuReport { id: string; alvoNome: string; tipo: TipoReport; motivo: string; criado: string; atualizado?: string }
+/** Uma denúncia como a staff vê (com quem denunciou). */
+export interface ReportStaff {
+  id: string; tipo: TipoReport; motivo: string; estado: EstadoReport
+  denuncianteConta: string; denuncianteNome?: string
+  criado: string; atualizado?: string; decididoPor?: string; decididoEm?: string
+}
+/** Um jogador denunciado, agregado para a staff (vê conta e Discord). */
+export interface AlvoReport {
+  alvoConta: string; alvoNome: string; banido: boolean
+  personagens: string[]
+  discord?: { id: string; nome: string } | null
+  advertencias: number; expulsoes: number; candidato: boolean
+  reports: ReportStaff[]
+}
+
+export const buscarJogadores = (busca: string) =>
+  api.get<PersonagemBusca[]>('/api/reports/jogadores', { params: { busca } })
+export const getMeusReports = () => api.get<MeuReport[]>('/api/reports/meus')
+export const enviarReport = (serial: number, tipo: TipoReport, motivo: string) =>
+  api.post<{ ok: boolean; id: string; alvoNome: string; tipo: TipoReport; editado: boolean }>('/api/reports', { serial, tipo, motivo })
+export const retirarReport = (id: string) => api.delete('/api/reports/' + enc(id))
+export const getReportsStaff = () => api.get<{ gatilho: number; alvos: AlvoReport[] }>('/api/staff/reports')
+export const mudarEstadoReport = (id: string, estado: EstadoReport) =>
+  api.post('/api/staff/reports/' + enc(id) + '/estado', { estado })
+
 /** Mensagem de erro amigável a partir de um erro do axios ({error} no contrato; {problemas} ao salvar build) */
 export function msgErro(e: any, padrao = 'Não foi possível falar com o servidor.'): string {
   const d = e?.response?.data

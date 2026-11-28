@@ -1,4 +1,5 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { getContas, trocarSenha, mudarNivel, banir, msgErro, ContaStaff } from '../../api/site'
 import { useSessao, nivelIdx } from '../../auth'
 import { Busca, CabecalhoPagina, Carregando, Erro, Modal, useTitulo, dataBR } from '../../components/ui'
@@ -8,7 +9,8 @@ const NIVEIS_EDITAVEIS = ['Player', 'Counselor', 'GameMaster', 'Seer']
 export default function JogadoresPage() {
   useTitulo('Jogadores')
   const s = useSessao()
-  const [busca, setBusca] = useState('')
+  const [params] = useSearchParams()
+  const [busca, setBusca] = useState(params.get('busca') ?? '')
   const [contas, setContas] = useState<ContaStaff[] | null>(null)
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState('')
@@ -18,11 +20,17 @@ export default function JogadoresPage() {
   const [banDe, setBanDe] = useState<ContaStaff | null>(null)
   const [motivo, setMotivo] = useState('')
 
-  async function procurar(e?: FormEvent) {
+  async function procurar(e?: FormEvent, termo?: string) {
     e?.preventDefault()
     setCarregando(true); setErro('')
-    try { setContas((await getContas(busca.trim())).data) } catch (e2) { setErro(msgErro(e2)) } finally { setCarregando(false) }
+    try { setContas((await getContas((termo ?? busca).trim())).data) } catch (e2) { setErro(msgErro(e2)) } finally { setCarregando(false) }
   }
+  // chegou de /staff/reports com ?busca=conta: já procura
+  useEffect(() => {
+    const b = params.get('busca')
+    if (b) procurar(undefined, b)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   async function fazer(fn: () => Promise<unknown>, ok: string) {
     setMsg(null)
     try { await fn(); setMsg({ ok: true, t: ok }); procurar() } catch (e) { setMsg({ ok: false, t: msgErro(e) }) }

@@ -219,6 +219,86 @@ rota('post', '/api/staff/builds/([^/]+)/oficial', (m, b) => {
   x.tipo = b.oficial === false ? 'comunidade' : 'oficial'; return ok(x)
 })
 
+// ── Denúncias da comunidade (reports) ──
+const GATILHO = 5
+const jogadoresMundo = [
+  { nome: 'Vilgax', serial: 2001 }, { nome: 'Thornar', serial: 2002 }, { nome: 'Sena', serial: 2003 },
+  { nome: 'Draven', serial: 2004 }, { nome: 'Lyra', serial: 2005 }, { nome: 'Vortigern', serial: 2006 },
+  { nome: 'Mirela', serial: 2007 }, { nome: 'Garrick', serial: 2008 },
+]
+interface MockReport {
+  id: string; alvoSerial: number; alvoNome: string; alvoConta: string
+  discordId?: string; discordNome?: string
+  denuncianteConta: string; denuncianteNome?: string
+  tipo: 'advertencia' | 'expulsao'; motivo: string; estado: 'ativo' | 'resolvido' | 'arquivado'
+  criado: string; atualizado?: string; decididoPor?: string; decididoEm?: string
+}
+const reports: MockReport[] = [
+  // Vilgax: 5 expulsões de contas diferentes → candidato a ban
+  ...['ravi', 'paulo', 'bruna', 'nando', 'cris'].map((c, i): MockReport => ({
+    id: 'rep-v' + i, alvoSerial: 2001, alvoNome: 'Vilgax', alvoConta: 'vilgax_acc', discordId: '55500' + i, discordNome: 'vilgax',
+    denuncianteConta: c, denuncianteNome: c.charAt(0).toUpperCase() + c.slice(1), tipo: 'expulsao',
+    motivo: ['Insultou todo mundo no chat geral.', 'PK fora da regra, matou recém-chegado na cidade.', 'Toxicidade constante e assédio.', 'Usou palavra de ódio no Discord.', 'Griefou meu baú de guilda.'][i],
+    estado: 'ativo', criado: '2026-11-2' + (i + 1) + 'T12:00:00Z',
+  })),
+  { id: 'rep-t1', alvoSerial: 2002, alvoNome: 'Thornar', alvoConta: 'thornar_acc', discordId: '66601', discordNome: 'thorn',
+    denuncianteConta: 'kaelthar', denuncianteNome: 'Kaelthar', tipo: 'expulsao', motivo: 'Trapaça: duplicação de itens.', estado: 'ativo', criado: '2026-11-25T09:00:00Z' },
+  { id: 'rep-t2', alvoSerial: 2002, alvoNome: 'Thornar', alvoConta: 'thornar_acc', discordId: '66601', discordNome: 'thorn',
+    denuncianteConta: 'lyra_acc', denuncianteNome: 'Lyra', tipo: 'advertencia', motivo: 'Ficou provocando no chat.', estado: 'ativo', criado: '2026-11-26T18:00:00Z' },
+  { id: 'rep-k1', alvoSerial: 2004, alvoNome: 'Draven', alvoConta: 'draven_acc', denuncianteConta: 'kaelthar', denuncianteNome: 'Kaelthar',
+    tipo: 'advertencia', motivo: 'Roubou na troca combinada.', estado: 'ativo', criado: '2026-11-27T20:00:00Z' },
+]
+function reportMeu(r: MockReport) { return { id: r.id, alvoNome: r.alvoNome, tipo: r.tipo, motivo: r.motivo, criado: r.criado, atualizado: r.atualizado } }
+function agregarReports() {
+  const porAlvo = new Map<string, MockReport[]>()
+  for (const r of reports) { const k = r.alvoConta; porAlvo.set(k, [...(porAlvo.get(k) ?? []), r]) }
+  const alvos = [...porAlvo.values()].map(reps => {
+    const advertencias = reps.filter(r => r.estado === 'ativo' && r.tipo === 'advertencia').length
+    const expulsoes = new Set(reps.filter(r => r.estado === 'ativo' && r.tipo === 'expulsao').map(r => r.denuncianteConta)).size
+    const d = reps.find(r => r.discordId)
+    return {
+      alvoConta: reps[0].alvoConta, alvoNome: reps[0].alvoNome, banido: false,
+      personagens: [reps[0].alvoNome], discord: d ? { id: d.discordId!, nome: d.discordNome! } : null,
+      advertencias, expulsoes, candidato: expulsoes >= GATILHO,
+      reports: reps.map(r => ({ id: r.id, tipo: r.tipo, motivo: r.motivo, estado: r.estado, denuncianteConta: r.denuncianteConta, denuncianteNome: r.denuncianteNome, criado: r.criado, atualizado: r.atualizado, decididoPor: r.decididoPor, decididoEm: r.decididoEm })),
+    }
+  })
+  alvos.sort((a, b) => Number(b.candidato) - Number(a.candidato) || b.expulsoes - a.expulsoes || b.advertencias - a.advertencias)
+  return { gatilho: GATILHO, alvos }
+}
+rota('get', '/api/reports/jogadores', (_m, _b, q) => {
+  if (!logado()) return falha(401, 'Entre na conta.')
+  const t = (q.busca || '').trim().toLowerCase()
+  if (t.length < 2) return ok([])
+  return ok(jogadoresMundo.filter(j => j.nome.toLowerCase().includes(t)).slice(0, 30))
+})
+rota('get', '/api/reports/meus', () => logado() ? ok(reports.filter(r => r.estado === 'ativo' && r.denuncianteConta === usuario).map(reportMeu)) : falha(401, 'Entre na conta.'))
+rota('post', '/api/reports', (_m, b) => {
+  if (!logado()) return falha(401, 'Entre na conta.')
+  if (b.tipo !== 'advertencia' && b.tipo !== 'expulsao') return falha(400, 'Tipo inválido.')
+  if (!(b.motivo || '').trim()) return falha(400, 'Escreva o motivo da denúncia.')
+  const alvo = jogadoresMundo.find(j => j.serial === b.serial)
+  if (!alvo) return falha(404, 'Personagem não encontrado.')
+  const existente = reports.find(r => r.estado === 'ativo' && r.denuncianteConta === usuario && r.alvoNome === alvo.nome)
+  if (existente) { existente.tipo = b.tipo; existente.motivo = b.motivo.trim(); existente.atualizado = agora(); return ok({ ok: true, id: existente.id, alvoNome: alvo.nome, tipo: b.tipo, editado: true }) }
+  const r: MockReport = { id: 'rep-' + ++seq, alvoSerial: alvo.serial, alvoNome: alvo.nome, alvoConta: alvo.nome.toLowerCase() + '_acc', denuncianteConta: usuario, denuncianteNome: usuario, tipo: b.tipo, motivo: b.motivo.trim(), estado: 'ativo', criado: agora() }
+  reports.push(r)
+  return ok({ ok: true, id: r.id, alvoNome: alvo.nome, tipo: b.tipo, editado: false })
+})
+rota('delete', '/api/reports/([^/]+)', m => {
+  const i = reports.findIndex(r => r.id === m[1] && r.denuncianteConta === usuario)
+  if (i < 0) return falha(404, 'Denúncia não encontrada.')
+  reports.splice(i, 1); return ok({ ok: true })
+})
+rota('get', '/api/staff/reports', () => staff() ? ok(agregarReports()) : falha(403, 'Só staff (GameMaster+).'))
+rota('post', '/api/staff/reports/([^/]+)/estado', (m, b) => {
+  if (!staff()) return falha(403, 'Só staff.')
+  const r = reports.find(x => x.id === m[1]); if (!r) return falha(404, 'Denúncia não encontrada.')
+  if (!['ativo', 'resolvido', 'arquivado'].includes(b.estado)) return falha(400, 'Estado inválido.')
+  r.estado = b.estado; r.decididoPor = b.estado === 'ativo' ? undefined : usuario; r.decididoEm = b.estado === 'ativo' ? undefined : agora()
+  return ok({ ok: true, estado: b.estado })
+})
+
 export function instalarMock() {
   // ?mockLogin=admin|gm|nome entra direto (para capturas de tela sem digitar)
   const ml = new URLSearchParams(location.search).get('mockLogin')

@@ -51,6 +51,7 @@ export default function Layout() {
               <NavLink to="/talentos" className={cls}>Talentos</NavLink>
               <NavLink to="/minhas-builds" className={cls}>Minhas builds</NavLink>
               <NavLink to="/escrever-livro" className={cls}>Escrever livro</NavLink>
+              <NavLink to="/denunciar" className={cls}>Denunciar</NavLink>
             </div>
           )}
           {s.staff && (
