@@ -74,7 +74,7 @@ export default function BestiarioPage() {
                     {c.comida && <li><span>Come</span><span>{c.comida}</span></li>}
                     {(c.carne || c.couro) ? <li><span>Rende</span><span>{c.carne ? `${c.carne} carne` : ''}{c.carne && c.couro ? ', ' : ''}{c.couro ? `${c.couro} couro (${c.tipocouro})` : ''}</span></li> : null}
                     {c.vagas != null && c.domavel && <li><span>Vagas de seguidor</span><span>{c.vagas}</span></li>}
-                    {c.fama != null && <li><span>Fama</span><span>{c.fama}</span></li>}
+                    <li><span>ID</span><span style={{ userSelect: 'all' }}>{c.tipo}</span></li>
                   </ul>
                 </div>
               )}
