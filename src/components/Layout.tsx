@@ -58,6 +58,11 @@ export default function Layout() {
             <div className="nav-grupo" aria-label="Área da staff">
               <NavLink to="/staff" className={cls}>Staff</NavLink>
               <NavLink to="/staff/catalogo-custom" className={cls}>Itens e animações</NavLink>
+              <a href="/staff/ia/" onClick={() => {
+                // A página da IA é servida à parte pelo Caddy, que confere este cookie (cópia do token do login).
+                const t = localStorage.getItem('token')
+                if (t) document.cookie = `tybar_cat=${encodeURIComponent(t)}; Path=/; Max-Age=86400; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`
+              }}>IA do Tybar</a>
             </div>
           )}
           <div className="cab-conta">
