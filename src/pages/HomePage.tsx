@@ -6,6 +6,7 @@ import { useSessao } from '../auth'
 const DISCORD = import.meta.env.VITE_DISCORD_CONVITE ?? 'https://discord.gg/'
 const LAUNCHER = import.meta.env.VITE_LAUNCHER_URL ?? ''
 const LAUNCHER_MAC = import.meta.env.VITE_LAUNCHER_MAC_URL ?? ''
+const LAUNCHER_LINUX = import.meta.env.VITE_LAUNCHER_LINUX_URL ?? ''
 // Teaser "Tempos Atuais" (ano 484). Fica em /media por padrão; pode apontar para o R2 via VITE_TEASER_URL.
 const TEASER = import.meta.env.VITE_TEASER_URL ?? '/media/tempos-atuais.mp4'
 
@@ -148,7 +149,7 @@ export default function HomePage() {
           <div className="passos">
             <div className="painel passo"><h3>Entre no Discord</h3><p className="texto-2">A comunidade vive lá: avisos, sugestões e a staff. É por ele que você pede a conta.</p><a className="btn btn-discord btn-p" style={{ marginTop: 12 }} href={DISCORD} target="_blank" rel="noreferrer">Abrir o Discord</a></div>
             <div className="painel passo"><h3>Peça a sua conta</h3><p className="texto-2">Entre com o Discord aqui no site, escolha login e senha e aguarde a staff aprovar.</p><Link className="btn btn-2 btn-p" style={{ marginTop: 12 }} to="/criar-conta">Criar conta</Link></div>
-            <div className="painel passo"><h3>Baixe o launcher</h3><p className="texto-2">Ele baixa e atualiza o jogo inteiro sozinho, no Windows e no Mac.</p>{LAUNCHER ? <div style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}><a className="btn btn-2 btn-p" href={LAUNCHER}>Baixar para Windows</a>{LAUNCHER_MAC && <a className="btn btn-2 btn-p" href={LAUNCHER_MAC}>Baixar para Mac</a>}</div> : <p className="discreto" style={{ marginTop: 12 }}>O link aparece no Discord, no canal de downloads.</p>}</div>
+            <div className="painel passo"><h3>Baixe o launcher</h3><p className="texto-2">Ele baixa e atualiza o jogo inteiro sozinho, no Windows, no Mac e no Linux.</p>{LAUNCHER ? <><div style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}><a className="btn btn-2 btn-p" href={LAUNCHER}>Baixar para Windows</a>{LAUNCHER_MAC && <a className="btn btn-2 btn-p" href={LAUNCHER_MAC}>Baixar para Mac</a>}{LAUNCHER_LINUX && <a className="btn btn-2 btn-p" href={LAUNCHER_LINUX}>Baixar para Linux</a>}</div>{LAUNCHER_LINUX && <p className="discreto" style={{ marginTop: 8 }}>Linux: extraia com <code>tar xzf TybarLauncher-Linux.tar.gz</code> e rode <code>./instalar.sh</code> dentro da pasta.</p>}</> : <p className="discreto" style={{ marginTop: 12 }}>O link aparece no Discord, no canal de downloads.</p>}</div>
           </div>
         </div>
       </section>
