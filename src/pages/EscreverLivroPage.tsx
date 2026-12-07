@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getMeusLivros, getPersonagens, enviarLivro, editarLivro, excluirLivro, msgErro, Livro, TIPOS_LIVRO, MAX_TITULO_LIVRO, MAX_LETRAS_PAGINA, Personagem } from '../api/site'
+import { getMeusLivros, getPersonagens, enviarLivro, editarLivro, excluirLivro, msgErro, Livro, TIPOS_LIVRO, MAX_TITULO_LIVRO, MAX_LETRAS_PAGINA, Personagem, DESTINOS_LIVRO, ASSUNTOS_LIVRO, MIN_CHAVES, MAX_CHAVES, PRECO_PUBLICACAO_DROP, listaChaves } from '../api/site'
 import { CabecalhoPagina, Carregando, Erro, Modal, useDados, useTitulo, dataBR } from '../components/ui'
 
 const SELO: Record<string, string> = { pendente: 'selo-pendente', aprovado: 'selo-ok', recusado: 'selo-mal' }
@@ -86,6 +86,9 @@ export default function EscreverLivroPage() {
   const [modelo, setModelo] = useState(1)
   const [personagem, setPersonagem] = useState(0)
   const [paginas, setPaginas] = useState<string[]>([''])
+  const [destino, setDestino] = useState('')
+  const [assunto, setAssunto] = useState('')
+  const [chaves, setChaves] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [editando, setEditando] = useState<Livro | null>(null)
@@ -97,30 +100,36 @@ export default function EscreverLivroPage() {
   function mudarPagina(i: number, v: string) { setPaginas(p => p.map((x, j) => (j === i ? v.slice(0, MAX_LETRAS_PAGINA) : x))) }
   function mudarTipo(id: number) { setModelo(id); const n = TIPOS_LIVRO.find(t => t.id === id)!.paginas; setPaginas(p => p.slice(0, n)) }
 
+  const nChaves = listaChaves(chaves).length
+  const classificacaoOk = !!destino && !!assunto && nChaves >= MIN_CHAVES && nChaves <= MAX_CHAVES
+
   async function enviar() {
-    setMsg(null); setEnviando(true)
+    setMsg(null)
+    if (!classificacaoOk) { setMsg({ ok: false, t: 'Escolha o destino e o assunto e informe de ' + MIN_CHAVES + ' a ' + MAX_CHAVES + ' palavras-chave, separadas por vírgula.' }); return }
+    setEnviando(true)
     try {
       if (editando) {
-        await editarLivro(editando.id, { titulo: titulo.trim(), paginas })
+        await editarLivro(editando.id, { titulo: titulo.trim(), paginas, destino, assunto, palavrasChave: chaves })
         setMsg({ ok: true, t: editando.estado === 'aprovado' || editando.jaAprovado
           ? 'Edição enviada! O livro voltou para aprovação; as cópias no jogo seguem com o texto antigo até a staff aprovar.'
           : 'Edição salva! O livro está esperando aprovação.' })
         setEditando(null)
       } else {
-        await enviarLivro({ titulo: titulo.trim(), modelo, personagem, paginas })
-        setMsg({ ok: true, t: 'Livro enviado! Ele aparece na biblioteca do jogo depois que a staff aprovar.' })
+        await enviarLivro({ titulo: titulo.trim(), modelo, personagem, paginas, destino, assunto, palavrasChave: chaves })
+        setMsg({ ok: true, t: 'Livro enviado! Depois que a staff aprovar, ele entra no destino escolhido.' })
       }
-      setTitulo(''); setPaginas(['']); meus.carregar()
+      setTitulo(''); setPaginas(['']); setDestino(''); setAssunto(''); setChaves(''); meus.carregar()
     } catch (e) { setMsg({ ok: false, t: msgErro(e) }) } finally { setEnviando(false) }
   }
 
   function comecarEdicao(l: Livro) {
     setEditando(l); setMsg(null); setTitulo(l.titulo); setModelo(l.modelo)
+    setDestino(l.destino ?? 'drop'); setAssunto(l.assunto ?? 'Outros'); setChaves(l.palavrasChave ?? '')
     const p = [...l.paginas]; while (p.length > 1 && !p[p.length - 1]) p.pop()
     setPaginas(p.length ? p : [''])
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
-  function cancelarEdicao() { setEditando(null); setTitulo(''); setPaginas(['']) }
+  function cancelarEdicao() { setEditando(null); setTitulo(''); setPaginas(['']); setDestino(''); setAssunto(''); setChaves('') }
 
   async function confirmarExclusao() {
     const l = excluir!; setExcluir(null); setMsg(null)
@@ -135,7 +144,7 @@ export default function EscreverLivroPage() {
   return (
     <div className="pagina pagina-larga">
       <CabecalhoPagina sobre="Jogador" titulo="Escrever livro">
-        Escreva um livro e envie. Depois que a staff aprovar, ele entra <b>lacrado</b> (sem edição) na janela <b>[biblioteca</b> do jogo, com o personagem escolhido como autor.
+        Escreva um livro e envie. Depois que a staff aprovar, ele entra <b>lacrado</b> (sem edição), com o personagem escolhido como autor, no drop dos monstros ({PRECO_PUBLICACAO_DROP} cobres) ou na <b>Biblioteca de Shimoria</b> (grátis), conforme o destino escolhido.
       </CabecalhoPagina>
       <div className="grade" style={{ gap: 14, maxWidth: 760 }}>
         {editando && <div className="aviso" role="status">Editando <b>{editando.titulo}</b>.{(editando.estado === 'aprovado' || editando.jaAprovado) && ' Ao salvar, o livro volta para aprovação; as cópias no jogo continuam com o texto antigo até a staff aprovar de novo.'}</div>}
@@ -153,6 +162,22 @@ export default function EscreverLivroPage() {
             {pers.map(p => <option key={p.serial} value={p.serial}>{p.nome}</option>)}
           </select>
         </label>
+        <label className="campo"><span>Destino do livro (obrigatório)</span>
+          <select className="entrada" value={destino} disabled={!!editando && (editando.estado === 'aprovado' || !!editando.jaAprovado)} onChange={e => setDestino(e.target.value)}>
+            <option value="">Escolha...</option>
+            {DESTINOS_LIVRO.map(d => <option key={d.id} value={d.id}>{d.nome}</option>)}
+          </select>
+          {destino === 'drop' && <span className="discreto">Os {PRECO_PUBLICACAO_DROP} cobres são cobrados do personagem autor quando a staff aprovar (primeiro da mochila, depois dos cofres de cidade). Sem saldo, o livro espera o pagamento e o aviso aparece quando o autor entrar no jogo.</span>}
+        </label>
+        <label className="campo"><span>Assunto (obrigatório)</span>
+          <select className="entrada" value={assunto} onChange={e => setAssunto(e.target.value)}>
+            <option value="">Escolha...</option>
+            {ASSUNTOS_LIVRO.map(a => <option key={a} value={a}>{a}</option>)}
+          </select>
+        </label>
+        <label className="campo"><span>Palavras-chave: {MIN_CHAVES} a {MAX_CHAVES}, separadas por vírgula ({nChaves} agora)</span>
+          <input className="entrada" value={chaves} maxLength={200} placeholder="ex.: dragões, Britannia, guerra" onChange={e => setChaves(e.target.value)} />
+        </label>
         <AjudaFormatacao />
         {paginas.map((p, i) => (
           <label className="campo" key={i}><span>Página {i + 1} ({p.length}/{MAX_LETRAS_PAGINA})</span>
@@ -163,7 +188,7 @@ export default function EscreverLivroPage() {
         <div className="linha" style={{ gap: 8 }}>
           <button className="btn btn-2" disabled={paginas.length >= tipo.paginas} onClick={() => setPaginas(p => [...p, ''])}>Adicionar página ({paginas.length}/{tipo.paginas})</button>
           <button className="btn btn-2" disabled={paginas.length <= 1} onClick={() => setPaginas(p => p.slice(0, -1))}>Remover última</button>
-          <button className="btn" disabled={enviando || !titulo.trim() || (!editando && !personagem)} onClick={enviar}>{editando ? 'Salvar edição' : 'Enviar para aprovação'}</button>
+          <button className="btn" disabled={enviando || !titulo.trim() || !classificacaoOk || (!editando && !personagem)} onClick={enviar}>{editando ? 'Salvar edição' : 'Enviar para aprovação'}</button>
           {editando && <button className="btn btn-2" onClick={cancelarEdicao}>Cancelar edição</button>}
         </div>
         {msg && <div className={'aviso ' + (msg.ok ? 'aviso-ok' : 'aviso-erro')} role="status">{msg.t}</div>}
@@ -174,11 +199,11 @@ export default function EscreverLivroPage() {
       {meus.erro && <Erro erro={meus.erro} tentar={meus.carregar} />}
       {meus.dados && (meus.dados.length ? (
         <div className="tabela-envolve"><table className="tabela">
-          <thead><tr><th>Título</th><th>Tipo</th><th>Autor</th><th>Enviado em</th><th>Situação</th><th>Ações</th></tr></thead>
+          <thead><tr><th>Título</th><th>Tipo</th><th>Assunto</th><th>Destino</th><th>Autor</th><th>Enviado em</th><th>Situação</th><th>Ações</th></tr></thead>
           <tbody>{meus.dados.map(l => (
             <tr key={l.id}>
-              <td><b style={{ color: 'var(--pergaminho)' }}>{l.titulo}</b></td><td>{l.tipo}</td><td>{l.autor}</td><td>{dataBR(l.criado)}</td>
-              <td><span className={'selo ' + (SELO[l.estado] ?? 'selo-neutro')}>{l.estado}</span>{l.revisao && <div className="discreto">edição esperando aprovação</div>}{l.motivo && <div className="discreto">{l.motivo}</div>}</td>
+              <td><b style={{ color: 'var(--pergaminho)' }}>{l.titulo}</b></td><td>{l.tipo}</td><td>{l.assunto ?? 'Outros'}</td><td>{l.destino === 'biblioteca' ? 'Biblioteca de Shimoria' : 'Drop nos monstros'}</td><td>{l.autor}</td><td>{dataBR(l.criado)}</td>
+              <td><span className={'selo ' + (SELO[l.estado] ?? 'selo-neutro')}>{l.estado}</span>{l.aguardaPagamento && <div className="discreto">aguardando {PRECO_PUBLICACAO_DROP} cobres do autor para publicar</div>}{l.revisao && <div className="discreto">edição esperando aprovação</div>}{l.motivo && <div className="discreto">{l.motivo}</div>}</td>
               <td><div className="linha" style={{ gap: 6 }}>
                 <button className="btn btn-2 btn-p" onClick={() => comecarEdicao(l)}>Editar</button>
                 <button className="btn btn-perigo btn-p" onClick={() => setExcluir(l)}>Excluir</button>

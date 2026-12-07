@@ -307,19 +307,31 @@ export const TIPOS_LIVRO: TipoLivro[] = [
   { id: 3, nome: 'Grimório', paginas: 30 }, { id: 4, nome: 'Tomo antigo', paginas: 40 },
 ]
 export const MAX_TITULO_LIVRO = 60
+export const PRECO_PUBLICACAO_DROP = 500
+export const DESTINOS_LIVRO = [
+  { id: 'drop', nome: `Drop nos monstros (${PRECO_PUBLICACAO_DROP} cobres)` },
+  { id: 'biblioteca', nome: 'Biblioteca de Shimoria (grátis)' },
+]
+/** Mesma lista do servidor (BancoDeTextos.Assuntos) */
+export const ASSUNTOS_LIVRO = ['História', 'Religião e Fé', 'Magia', 'Ofícios', 'Criaturas', 'Viagens e Geografia', 'Poesia e Contos', 'Leis e Política', 'Cartas e Diários', 'Outros']
+export const MIN_CHAVES = 3, MAX_CHAVES = 8
+/** Separa por vírgula, tira vazias e repetidas (igual ao servidor). */
+export const listaChaves = (t: string) => t.split(',').map(x => x.trim()).filter((x, i, a) => x && a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i)
 export const MAX_LETRAS_PAGINA = 600
 export interface Livro {
   id: string; titulo: string; estado: 'pendente' | 'aprovado' | 'recusado'; modelo: number; tipo: string; autor: string; conta?: string
   criado: string; decididoPor?: string; decididoEm?: string; motivo?: string; paginas: string[]
   /** edição de um livro já aprovado esperando nova aprovação */ revisao?: boolean; jaAprovado?: boolean
+  destino?: 'drop' | 'biblioteca'; assunto?: string; palavrasChave?: string
+  /** aprovado para o drop, mas os 500 cobres ainda não foram cobrados do autor */ aguardaPagamento?: boolean
 }
 export interface Personagem { nome: string; serial: number; online?: boolean }
 export const getPersonagens = () => mapa(api.get<{ personagens?: Personagem[] }>('/api/sessao'), d => d.personagens ?? [])
 export const getMeusLivros = () => api.get<Livro[]>('/api/livros/meus')
-export const enviarLivro = (b: { titulo: string; modelo: number; personagem: number; paginas: string[] }) => api.post('/api/livros', b)
+export const enviarLivro = (b: { titulo: string; modelo: number; personagem: number; paginas: string[]; destino: string; assunto: string; palavrasChave: string }) => api.post('/api/livros', b)
 export const getLivrosStaff = () => api.get<Livro[]>('/api/staff/livros', { params: { estado: 'todos' } })
 export const aprovarLivro = (id: string) => api.post('/api/staff/livros/' + enc(id) + '/aprovar')
-export const editarLivro = (id: string, b: { titulo: string; paginas: string[] }) => api.post('/api/livros/' + enc(id) + '/editar', b)
+export const editarLivro = (id: string, b: { titulo: string; paginas: string[]; destino?: string; assunto?: string; palavrasChave?: string }) => api.post('/api/livros/' + enc(id) + '/editar', b)
 export const excluirLivro = (id: string) => api.post<{ ok: boolean; apagado: boolean }>('/api/livros/' + enc(id) + '/excluir')
 export const editarLivroStaff = (id: string, b: { titulo: string; paginas: string[] }) => api.post('/api/staff/livros/' + enc(id) + '/editar', b)
 export const excluirLivroStaff = (id: string) => api.post<{ ok: boolean; apagado: boolean }>('/api/staff/livros/' + enc(id) + '/excluir')

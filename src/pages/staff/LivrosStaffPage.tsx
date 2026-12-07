@@ -27,7 +27,7 @@ export default function LivrosStaffPage() {
 
   return (
     <div className="pagina pagina-larga">
-      <CabecalhoPagina sobre="Staff" titulo="Livros do site">Aprovar lacra o livro (sem edição) e o coloca na [biblioteca do jogo. Leia antes de decidir.</CabecalhoPagina>
+      <CabecalhoPagina sobre="Staff" titulo="Livros do site">Aprovar lacra o livro (sem edição) e o publica no destino escolhido pelo autor (drop cobra 500 cobres do autor; biblioteca é grátis). Leia antes de decidir.</CabecalhoPagina>
       <div className="chips" role="group" aria-label="Situação" style={{ marginBottom: 16 }}>
         {[['pendente', 'Pendentes'], ['aprovado', 'Aprovados'], ['recusado', 'Recusados'], ['', 'Todos']].map(([v, n]) => (
           <button key={v} className="chip" aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{n}{v === 'pendente' && d.dados ? ` (${d.dados.filter(l => l.estado === 'pendente').length})` : ''}</button>
@@ -47,7 +47,7 @@ export default function LivrosStaffPage() {
                   <td>{l.tipo} · {l.paginas.length} pág.</td>
                   <td>{l.autor}<div className="discreto">conta {l.conta}</div></td>
                   <td>{dataBR(l.criado)}</td>
-                  <td><span className={'selo ' + (SELO[l.estado] ?? 'selo-neutro')}>{l.estado}</span>{l.revisao && <div className="discreto">edição de livro já aprovado</div>}{l.motivo && <div className="discreto">{l.motivo}</div>}{l.decididoPor && <div className="discreto">por {l.decididoPor}</div>}</td>
+                  <td><span className={'selo ' + (SELO[l.estado] ?? 'selo-neutro')}>{l.estado}</span>{l.revisao && <div className="discreto">edição de livro já aprovado</div>}<div className="discreto">{l.destino === 'biblioteca' ? 'Biblioteca de Shimoria' : 'Drop (500 cobres)'} · {l.assunto ?? 'Outros'}{l.palavrasChave ? ' · ' + l.palavrasChave : ''}</div>{l.aguardaPagamento && <div className="discreto">aguardando pagamento do autor</div>}{l.motivo && <div className="discreto">{l.motivo}</div>}{l.decididoPor && <div className="discreto">por {l.decididoPor}</div>}</td>
                   <td><div className="linha" style={{ gap: 6 }}>
                     <button className="btn btn-2 btn-p" onClick={() => setLer(l)}>Ler</button>
                     <button className="btn btn-2 btn-p" disabled={ocupado === l.id} onClick={() => abrirEdicao(l)}>Editar</button>

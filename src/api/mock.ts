@@ -5,7 +5,7 @@ import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 import { api } from './client'
 import type { Build, PedidoConta, ContaStaff, CapituloResumo, Livro } from './site'
 import regrasReais from '../data/regras_ficha.json'
-import { TIPOS_LIVRO } from './site'
+import { TIPOS_LIVRO, ASSUNTOS_LIVRO, MIN_CHAVES, MAX_CHAVES, listaChaves } from './site'
 import bestiario from './mock-bestiario.json'
 import { mapaFauna, salvarZonasMock } from './mock-fauna'
 import { tiposColetaMock, zonasColetaMock, especiaisMock, salvarColetaMock } from './mock-coleta'
@@ -143,8 +143,12 @@ rota('get', '/api/livros/meus', () => ok(livros.filter(l => l.conta === 'kaeltha
 rota('post', '/api/livros', (_m, b: any) => {
   if (!b.titulo?.trim()) return falha(400, 'Dê um título ao livro.')
   if (!(b.paginas ?? []).some((p: string) => p.trim())) return falha(400, 'O livro está em branco.')
+  if (!['drop', 'biblioteca'].includes(b.destino)) return falha(400, 'Escolha o destino do livro.')
+  if (!ASSUNTOS_LIVRO.includes(b.assunto)) return falha(400, 'Escolha um assunto da lista.')
+  const nChaves = listaChaves(b.palavrasChave ?? '').length
+  if (nChaves < MIN_CHAVES || nChaves > MAX_CHAVES) return falha(400, 'Informe de 3 a 8 palavras-chave, separadas por vírgula.')
   const t = TIPOS_LIVRO.find(x => x.id === b.modelo)!
-  livros.unshift({ id: 'T' + ++seq, titulo: b.titulo, estado: 'pendente', modelo: b.modelo, tipo: t.nome, autor: b.personagem === 1002 ? 'Sena' : 'Kaelthar', conta: 'kaelthar', criado: agora(), paginas: b.paginas })
+  livros.unshift({ id: 'T' + ++seq, titulo: b.titulo, estado: 'pendente', modelo: b.modelo, tipo: t.nome, autor: b.personagem === 1002 ? 'Sena' : 'Kaelthar', conta: 'kaelthar', criado: agora(), paginas: b.paginas, destino: b.destino, assunto: b.assunto, palavrasChave: listaChaves(b.palavrasChave).join(', ') })
   return ok({ ok: true, estado: 'pendente' })
 })
 rota('get', '/api/staff/livros', () => staff() ? ok(livros) : falha(403, 'Só staff.'))
