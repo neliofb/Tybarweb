@@ -184,12 +184,30 @@ function TopicoDragaoVoador() {
 }
 
 /** Para adicionar um tópico novo: acrescente um item aqui. */
+function TopicoCavaloCombate() {
+  return (
+    <>
+      <h3>Atropelamento</h3>
+      <video controls preload="metadata" poster="/videos/cavalo_atropelamento.jpg" style={{ width: '100%', maxWidth: 1000, display: 'block', borderRadius: 6, background: '#000', aspectRatio: '16/9' }}>
+        <source src="/videos/cavalo_atropelamento.mp4" type="video/mp4" />
+      </video>
+      <p>Cavalo em galope não desvia de quem está a pé: quem fica na frente pode ser <b>atropelado e derrubado</b>. Quem é ágil e tem fôlego consegue <b>se jogar para o lado</b> a tempo.</p>
+      <h3>Coice e freio</h3>
+      <video controls preload="metadata" poster="/videos/cavalo_coice_freio.jpg" style={{ width: '100%', maxWidth: 1000, display: 'block', borderRadius: 6, background: '#000', aspectRatio: '16/9' }}>
+        <source src="/videos/cavalo_coice_freio.mp4" type="video/mp4" />
+      </video>
+      <p>Montado, use <b>[coice</b> para o cavalo dar um coice em quem estiver colado. Em galope, <b>[frear</b> segura o cavalo de uma vez: ele empina e para, mas cuidado com a queda.</p>
+    </>
+  )
+}
+
 const TOPICOS: { id: string; titulo: string; Corpo: () => JSX.Element }[] = [
   { id: 'vocacoes', titulo: 'Vocações e Traços', Corpo: TopicoVocacoes },
   { id: 'navio', titulo: 'Navio', Corpo: TopicoNavio },
   { id: 'construcao', titulo: 'Construção (Mansory)', Corpo: TopicoConstrucao },
   { id: 'missoes', titulo: 'Missões para workers', Corpo: TopicoMissoesWorkers },
   { id: 'carroca', titulo: 'Carroça e charrete', Corpo: TopicoCarrocaCharrete },
+  { id: 'cavalo', titulo: 'Cavalo em combate', Corpo: TopicoCavaloCombate },
   { id: 'clero', titulo: 'Clero: culto e vigília', Corpo: TopicoClero },
 ]
 
