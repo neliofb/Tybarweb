@@ -294,6 +294,13 @@ rota('delete', '/api/reports/([^/]+)', m => {
   if (i < 0) return falha(404, 'Denúncia não encontrada.')
   reports.splice(i, 1); return ok({ ok: true })
 })
+const oraculoLog: { quando: string; quem: string; pergunta: string; resposta: string }[] = []
+rota('post', '/api/staff/oraculo', (_m, b) => {
+  if (!staff()) return falha(403, 'Só staff (GameMaster+).')
+  const x = { quando: new Date().toISOString(), quem: usuario, pergunta: String(b?.pergunta || ''), resposta: Math.random() < 0.5 ? 'SIM' : 'NÃO' }
+  oraculoLog.unshift(x); return ok(x)
+})
+rota('get', '/api/staff/oraculo', () => staff() ? ok(oraculoLog.slice(0, 100)) : falha(403, 'Só staff (GameMaster+).'))
 rota('get', '/api/staff/reports', () => staff() ? ok(agregarReports()) : falha(403, 'Só staff (GameMaster+).'))
 rota('post', '/api/staff/reports/([^/]+)/estado', (m, b) => {
   if (!staff()) return falha(403, 'Só staff.')

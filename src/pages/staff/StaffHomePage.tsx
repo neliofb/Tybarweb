@@ -18,6 +18,7 @@ const FERRAMENTAS: { to: string; nome: string; desc: string; admin?: boolean; ex
   { to: '/staff/catalogo-custom', nome: 'Itens e animações', desc: 'Catálogo de arte de outros shards: marcar o que trazer; entra no próximo Publicar Tybar.' },
   { to: '/staff/dungeons', nome: 'Dungeons procedurais', desc: 'Onde fica cada dungeon e qual pergaminho ela dá.' },
   { to: '/staff/talentos', nome: 'Talentos', desc: 'Árvore completa de talentos com estado de implantação.' },
+  { to: '/staff/oraculo', nome: 'Oráculo', desc: 'Sim ou não, 50%: decisões de RPG, com histórico.' },
   { to: '/mapa?aba=criaturas', nome: 'Mapa de criaturas', desc: 'Onde cada criatura nasce, com números da staff.' },
 ]
 

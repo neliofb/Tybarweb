@@ -30,7 +30,8 @@ const FaunaStaffPage = lazy(() => import('./pages/staff/FaunaStaffPage'))
 const LootStaffPage = lazy(() => import('./pages/staff/LootStaffPage'))
 const ColetaStaffPage = lazy(() => import('./pages/staff/ColetaStaffPage'))
 const CatalogoCustomPage = lazy(() => import('./pages/staff/CatalogoCustomPage'))
-const EsfolarStaffPage = lazy(() => import('./pages/staff/EsfolarStaffPage'))
+const OraculoPage = lazy(() => import('./pages/staff/OraculoPage'))
+const EsfolarStaffPage =lazy(() => import('./pages/staff/EsfolarStaffPage'))
 const MateriaisStaffPage = lazy(() => import('./pages/staff/MateriaisStaffPage'))
 const CombateStaffPage = lazy(() => import('./pages/staff/CombateStaffPage'))
 const EscreverLivroPage = lazy(() => import('./pages/EscreverLivroPage'))
@@ -91,7 +92,8 @@ export default function App() {
             <Route path="staff/materiais" element={<SoStaff><MateriaisStaffPage /></SoStaff>} />
             <Route path="staff/fauna" element={<SoStaff><FaunaStaffPage /></SoStaff>} />
             <Route path="staff/coleta" element={<SoStaff><ColetaStaffPage /></SoStaff>} />
-            <Route path="staff/loot" element={<SoStaff><LootStaffPage /></SoStaff>} />
+            <Route path="staff/oraculo" element={<SoStaff><OraculoPage /></SoStaff>} />
+            <Route path="staff/loot"element={<SoStaff><LootStaffPage /></SoStaff>} />
             <Route path="staff/esfolar" element={<SoStaff><EsfolarStaffPage /></SoStaff>} />
             <Route path="staff/catalogo-custom" element={<SoStaff><CatalogoCustomPage /></SoStaff>} />
 

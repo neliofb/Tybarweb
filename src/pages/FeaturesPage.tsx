@@ -196,6 +196,32 @@ function TopicoCavaloCombate() {
   )
 }
 
+function TopicoCacadas() {
+  const C = '/media/cacadas/'
+  const F = ({ f, alt }: { f: string; alt: string }) => (
+    <figure style={{ margin: '16px 0' }}>
+      <img src={C + f} alt={alt} loading="lazy" style={{ width: '100%', maxWidth: 700, display: 'block', borderRadius: 6 }} />
+      <figcaption style={{ color: 'var(--texto-2)', fontSize: 14, marginTop: 6 }}>{alt}</figcaption>
+    </figure>
+  )
+  return (
+    <>
+      <h2>Murais de Caçadas</h2>
+      <p>Há um mural em <b>Khumarin, Asanien, Zanshirden, Hyvitorn, Rothenien e Zharkia</b>. Pegue um cartaz e comece uma caçada: <b>uma de cada tipo por vez</b>, com <b>2 horas</b> para cumprir.</p>
+      <F f="mural.jpg" alt="O mural de caçadas" />
+      <h2>Feras Raras</h2>
+      <p>São <b>100 feras</b>: 20 animais, cada um nas variações <b>Albina</b>, <b>Alfa Cinzento</b>, <b>de Presas Rubras</b>, <b>Sombria</b> e <b>Ancestral</b>. Surgem <b>longe da cidade</b> e só você e seu grupo as veem. Use <b>[rastrear</b> para seguir as pegadas.</p>
+      <p>A força da fera acompanha a sua perícia de combate, e a <b>Survival</b> define a qualidade do couro, até <b>couro de nível 3</b>.</p>
+      <F f="cartaz_fera.jpg" alt="Cartaz de fera rara" />
+      <h2>Procurados</h2>
+      <p>Bandidos com o rosto no cartaz e só a <b>região aproximada</b>. Lutam como os bandidos de verdade. A recompensa é de <b>100 moedas de cobre</b> e <b>reputação</b> na cidade do mural.</p>
+      <F f="cartaz_procurado.jpg" alt="Cartaz de procurado" />
+      <h2>Rastrear mais longe</h2>
+      <p>O rastrear da <b>Survival</b> agora alcança até <b>3 vezes mais longe</b>.</p>
+    </>
+  )
+}
+
 const TOPICOS: { id: string; titulo: string; Corpo: () => JSX.Element }[] = [
   { id: 'vocacoes', titulo: 'Vocações e Traços', Corpo: TopicoVocacoes },
   { id: 'navio', titulo: 'Navio', Corpo: TopicoNavio },
@@ -203,6 +229,7 @@ const TOPICOS: { id: string; titulo: string; Corpo: () => JSX.Element }[] = [
   { id: 'missoes', titulo: 'Missões para workers', Corpo: TopicoMissoesWorkers },
   { id: 'carroca', titulo: 'Carroça e charrete', Corpo: TopicoCarrocaCharrete },
   { id: 'cavalo', titulo: 'Cavalo em combate', Corpo: TopicoCavaloCombate },
+  { id: 'cacadas', titulo: 'Sistema de Caçadas', Corpo: TopicoCacadas },
   { id: 'clero', titulo: 'Clero: culto e vigília', Corpo: TopicoClero },
 ]
 
