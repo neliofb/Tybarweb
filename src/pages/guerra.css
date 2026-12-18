@@ -100,3 +100,67 @@
 .gr-ordem button:hover { border-color: #e8c37a; }
 .gr-onde { cursor: pointer; text-decoration: underline dotted; margin-top: 4px; }
 .gr-msg { color: #b9ffb0; }
+
+/* ── editor de decretos (staff) ── */
+.gr-staff { margin: 24px 0; }
+.dec-passos { margin: 0 0 12px 20px; line-height: 1.6; }
+.dec-agora { font-size: .9rem; opacity: .85; margin-bottom: 16px; }
+.dec-corpo { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+.dec-lista { min-width: 230px; max-width: 280px; display: flex; flex-direction: column; gap: 6px; }
+.dec-lista h4 { margin: 0 0 4px; }
+.dec-lista button { text-align: left; padding: 8px 10px; border: 1px solid #8a6d3b55; background: #fff8; border-radius: 6px; cursor: pointer; }
+.dec-lista button.on { background: #8a6d3b; color: #fff; }
+.dec-lista em { font-style: normal; color: #2e7d32; font-weight: 600; }
+.dec-lista button.on em { color: #c8f7c5; }
+.dec-novo { font-weight: 600; }
+.dec-editor { flex: 1; min-width: 440px; display: flex; flex-direction: column; gap: 10px; }
+.dec-editor label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; }
+.dec-pergunta input { font-size: 1.15rem; font-weight: 600; padding: 8px; }
+.dec-vem { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 0; }
+.dec-opcao { border: 2px solid #8a6d3b55; border-radius: 10px; padding: 14px; background: #fffdf6; }
+.dec-se { font-weight: 700; font-size: 1.05rem; }
+.dec-resposta { width: 100%; font-size: 1rem; padding: 6px 8px; margin: 6px 0 10px; }
+.dec-entao { font-weight: 600; color: #8a6d3b; }
+.dec-vazio { opacity: .7; font-style: italic; margin: 6px 0; }
+.dec-efeitos { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
+.dec-efeitos li { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #0001; border-radius: 6px; padding: 8px 10px; }
+.dec-num-ef { font-weight: 700; color: #8a6d3b; }
+.dec-frase { flex: 1; line-height: 2.1; }
+.dec-caixa { margin: 0 4px; padding: 3px 6px; border: 1px solid #8a6d3b; border-radius: 4px; background: #fff7e6; font: inherit; }
+.dec-num { width: 80px; }
+.dec-longa { width: 100%; max-width: 520px; }
+.dec-x { border: none; background: none; cursor: pointer; font-size: 1rem; opacity: .5; }
+.dec-x:hover { opacity: 1; color: #c62828; }
+.dec-link { border: none; background: none; color: #1976d2; cursor: pointer; text-decoration: underline; }
+.dec-mais { align-self: flex-start; border: 1px dashed #8a6d3b; background: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+.dec-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; background: #fff; border: 1px solid #8a6d3b55; border-radius: 8px; padding: 10px; }
+.dec-menu > div { display: flex; flex-direction: column; gap: 4px; }
+.dec-menu button { text-align: left; padding: 5px 8px; border: 1px solid #0002; border-radius: 4px; background: #fffdf6; cursor: pointer; }
+.dec-menu button:hover { background: #f3e5c3; }
+.dec-cancelar { grid-column: 1 / -1; justify-self: start; }
+.dec-tirar { margin-top: 8px; border: none; background: none; color: #c62828; cursor: pointer; }
+.dec-acoes { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.dec-msg { font-weight: 600; }
+
+/* contraste (18/12): caixas claras com texto escuro; botões de "+" sólidos */
+.dec-opcao, .dec-efeitos li, .dec-menu, .dec-lista button, .dec-caixa, .dec-resposta { color: #2a1d0e; }
+.dec-opcao .dec-se { color: #2a1d0e; }
+.dec-opcao .dec-entao, .dec-num-ef { color: #6b4f1d; }
+.dec-menu b { color: #6b4f1d; font-size: .95rem; margin-bottom: 2px; }
+.dec-menu button { color: #2a1d0e; }
+.dec-lista button.on { color: #fff; }
+.dec-mais { background: #8a6d3b; color: #fff; border: 1px solid #5c4520; }
+.dec-mais:hover { background: #a3803f; }
+.dec-cancelar { color: #2a1d0e; }
+.dec-tirar { color: #c62828; }
+.dec-vazio { color: #5c4520; }
+.dec-vem { color: #0d2a4a; font-weight: 600; }
+.dec-lista button { background: #f3e5c3; }
+.dec-lista em { color: #1b5e20; }
+.dec-link { color: #0d47a1; font-weight: 600; }
+.dec-agora, .dec-passos { color: #e8d9a8; }
+.dec-agora b, .dec-passos b { color: #fff; }
+.dec-lista h4 { color: #e8d9a8; }
+.dec .dec-vem { background: #1565c0 !important; color: #fff !important; border-left: 4px solid #0d2a4a; border-radius: 6px; font-weight: 600; }
+.gr-aba-link { padding: 6px 10px; color: #e8d9a8; text-decoration: none; font-weight: 600; }
+.gr-aba-link:hover { text-decoration: underline; }

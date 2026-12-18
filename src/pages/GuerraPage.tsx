@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { useTitulo } from '../components/ui'
 import './guerra.css'
+import { useSessao } from '../auth'
 
 // Tabuleiro: hexmapa.json (público) + estado vivo de /api/guerra/estado.
 // O mapa pintado cobre o mundo 5120x4096; hexes de topo chato, raio R.
@@ -13,7 +14,8 @@ type MinhaHoste = { senhor: number; familia: string; personagem: string; territo
 const NOME_ORDEM: Record<string, string> = { Nenhuma: 'sem ordem', Marchar: 'marchar', Atacar: 'atacar', Guarnecer: 'guarnecer', Sitiar: 'sitiar', Forragear: 'forragear', Intrigar: 'intrigar' }
 type HexMapa = { raio: number; largura: number; altura: number; regioes: Regiao[]; hexes: Hex[] }
 type Territorio = { id: number; nome: string; tipo: string; x: number; y: number; dono: string; casa: string; lorde: number; fortificacao: number; cerco: number }
-type Hoste = { senhor: number; nomeSenhor: string; familia: string; casa: string; homens: number; moral: number; prestigio: number; territorio: number; comitiva: number; lider?: number; encontro?: number }
+type Lado = { lado: string; cofre: string; espiado?: { banco: number; homens: number; madeira: number; ferro: number; algodao: number; comida: number; reagentes: number } }
+type Hoste = { senhor: number; nomeSenhor: string; familia: string; casa: string; homens: number; tropa?: string; moral: number; prestigio: number; territorio: number; comitiva: number; lider?: number; encontro?: number }
 type Estado = { ciclo: number; proximo: string; casas: { nome: string; poder: number }[]; territorios: Territorio[]; hostes: Hoste[]; decreto: { pergunta: string; aberto: boolean; resultado: string; votaram?: number; opcoes: { texto: string; votos: number }[] } }
 type Ciclo = { ciclo: number; data: string; cronica: string[] }
 
@@ -50,10 +52,15 @@ export default function GuerraPage() {
   const [erro, setErro] = useState(false)
   const [sel, setSel] = useState<number>()
   const [grade, setGrade] = useState(true)
-  const [aba, setAba] = useState<'casas' | 'decreto' | 'cronica' | 'ordens'>('casas')
+  const [aba, setAba] = useState<'casas' | 'decreto' | 'cronica' | 'ordens' | 'espioes' | 'staff'>('casas')
+  const sessao = useSessao()
   const [minhas, setMinhas] = useState<MinhaHoste[]>([])
   const [modo, setModo] = useState<{ senhor: number; slot: number; tipo: 'Marchar' | 'Atacar' }>()
   const [msgOrdem, setMsgOrdem] = useState<string>()
+  const [lados, setLados] = useState<Lado[]>([])
+  const [logado, setLogado] = useState(false)
+  const [precoEspiao, setPrecoEspiao] = useState(300)
+  const [msgEspiao, setMsgEspiao] = useState<string>()
   const [cronica, setCronica] = useState<Ciclo>()
   const [vista, setVista] = useState({ x: 0, y: 0, z: 1 })
   const arrasto = useRef<{ x: number; y: number; vx: number; vy: number }>()
@@ -65,9 +72,17 @@ export default function GuerraPage() {
     if (localStorage.getItem('token')) api.get('/api/guerra/minha').then(r => {
       const hs: MinhaHoste[] = r.data?.hostes ?? []
       setMinhas(hs); if (hs.length) setAba('ordens')
+      setLados(r.data?.lados ?? []); setPrecoEspiao(r.data?.precoEspiao ?? 300); setLogado(true)
     }).catch(() => {})
   }, [])
 
+  const espionar = (lado: string) => {
+    setMsgEspiao(undefined)
+    api.post('/api/guerra/espionar', { lado })
+      .then(r => { setLados(r.data?.lados ?? []); setMsgEspiao('Seu espião voltou com o relatório de ' + lado + '.') })
+      .catch(e => setMsgEspiao(e.response?.data?.error || 'O espião não voltou.'))
+  }
+  const forca = (o: Hoste) => o.homens >= 0 ? (o.homens / 1000).toFixed(1) + 'k' : (o.tropa ?? '?')
   const darOrdem = (senhor: number, slot: number, tipo: string, alvo: number) => {
     setMsgOrdem(undefined)
     api.post('/api/guerra/ordem', { senhor, slot, tipo, alvo })
@@ -186,7 +201,7 @@ export default function GuerraPage() {
                     <g key={o.senhor} className="gr-hoste" transform={`translate(${h.x + i * 110 - (hs.length - 1) * 55},${h.y + 20}) scale(2)`} onClick={() => setSel(id)}>
                       <path d="M0,-58 L0,4" stroke="#1a120a" strokeWidth="6" />
                       <path d="M0,-58 L48,-50 L36,-38 L48,-26 L0,-30 Z" fill={cor(o.casa)} stroke="#1a120a" strokeWidth="4" />
-                      <text y="34">{(o.homens / 1000).toFixed(1)}k</text>
+                      <text y="34">{forca(o)}</text>
                     </g>
                   ))
                 })}
@@ -227,8 +242,8 @@ export default function GuerraPage() {
                 <div key={o.senhor} className="gr-hc" style={{ borderColor: cor(o.casa) }}>
                   <b>{o.nomeSenhor}</b> <small>família {o.familia}</small>
                   {o.encontro ? <div className="gr-perigo">Encontro: unir forças ou disputa política</div> : null}
-                  {(estado?.hostes ?? []).filter(s => s.lider === o.senhor).map(s => <div key={s.senhor}>↳ sub-líder: {s.nomeSenhor} ({s.homens.toLocaleString('pt-BR')} homens)</div>)}
-                  <div>{o.homens.toLocaleString('pt-BR')} homens · moral {o.moral} · prestígio {o.prestigio} · comitiva {o.comitiva}</div>
+                  {(estado?.hostes ?? []).filter(s => s.lider === o.senhor).map(s => <div key={s.senhor}>↳ sub-líder: {s.nomeSenhor} ({forca(s)})</div>)}
+                  <div>Tropa: {forca(o)} · prestígio {o.prestigio} · comitiva {o.comitiva}</div>
                 </div>
               ))}
             </div>
@@ -240,6 +255,8 @@ export default function GuerraPage() {
             <button className={aba === 'casas' ? 'on' : ''} onClick={() => setAba('casas')}>Casas</button>
             <button className={aba === 'decreto' ? 'on' : ''} onClick={() => setAba('decreto')}>Decreto</button>
             <button className={aba === 'cronica' ? 'on' : ''} onClick={() => setAba('cronica')}>Crônica</button>
+            {logado && <button className={aba === 'espioes' ? 'on' : ''} onClick={() => setAba('espioes')}>Espiões</button>}
+            {sessao.staff && <a className="gr-aba-link" href="/guerra/decretos">Staff: decretos ↗</a>}
             {minhas.length > 0 && <button className={aba === 'ordens' ? 'on' : ''} onClick={() => setAba('ordens')}>Ordens</button>}
           </nav>
 
@@ -279,11 +296,23 @@ export default function GuerraPage() {
             ))}
             <h4>Hostes em campo</h4>
             {(estado?.hostes ?? []).length === 0 && <p className="gr-vazio">Nenhum senhor ergueu estandarte ainda. Fale com o Intendente da Guerra no jogo.</p>}
-            {(estado?.hostes ?? []).slice().sort((a, b) => b.homens - a.homens).map(o => (
+            {(estado?.hostes ?? []).slice().sort((a, b) => b.prestigio - a.prestigio).map(o => (
               <button key={o.senhor} className="gr-linha" onClick={() => setSel(o.territorio)}>
-                <span style={{ background: cor(o.casa) }} />{o.lider ? '↳ ' : ''}{o.senhor < 0 ? o.familia : o.nomeSenhor}<em>{o.homens.toLocaleString('pt-BR')}</em>
+                <span style={{ background: cor(o.casa) }} />{o.lider ? '↳ ' : ''}{o.senhor < 0 ? o.familia : o.nomeSenhor}<em>{forca(o)}</em>
               </button>
             ))}
+          </div>}
+
+          {aba === 'espioes' && <div className="gr-espioes">
+            <small>Tesouros e tropas são segredo. De fora se vê só o volume do cofre; um espião ({precoEspiao} cobre) traz os números até a próxima rodada.</small>
+            {lados.map(l => (
+              <div key={l.lado} className="gr-hc">
+                <b>{l.lado}</b> <small>cofre {l.cofre}</small>
+                {l.espiado ? <div>Banco {l.espiado.banco.toLocaleString('pt-BR')} cobre · {l.espiado.homens.toLocaleString('pt-BR')} homens<br />Lenha {l.espiado.madeira} · Ferro {l.espiado.ferro} · Algodão {l.espiado.algodao} · Comida {l.espiado.comida} · Reagentes {l.espiado.reagentes}</div>
+                  : <div><button onClick={() => espionar(l.lado)}>Espionar</button></div>}
+              </div>
+            ))}
+            {msgEspiao && <p className="gr-msg">{msgEspiao}</p>}
           </div>}
 
           {aba === 'decreto' && estado && <div className="gr-decreto">
@@ -303,6 +332,7 @@ export default function GuerraPage() {
           </div>}
         </aside>
       </div>
+
 
       <section className="gr-como">
         <div><b>Erga sua hoste</b><p>A partir de 30 moedas de ouro, mil homens sob seu estandarte. Quem chega com pouco ganha vantagem nos dados.</p></div>
