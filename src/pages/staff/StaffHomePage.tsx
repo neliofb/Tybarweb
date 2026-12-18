@@ -11,6 +11,7 @@ const FERRAMENTAS: { to: string; nome: string; desc: string; admin?: boolean; ex
   { to: 'http://localhost:8765', externo: true, nome: 'Sala de Guerra', desc: 'Painel dos agentes (só no PC do dono).' },
   { to: '/staff/combate', nome: 'Registro de combate', desc: 'Dano, cura, acerto e crítico por classe, arma, armadura e magia.' },
   { to: '/staff/materiais', nome: 'Materiais', desc: 'Bônus de metais, couros e madeiras, armaduras, armas e simulador.' },
+  { to: '/staff/dualacc', nome: 'Dual account dia a dia', desc: 'Par de contas no mesmo IP/PC: tempo juntas, foco, alternância e PC de cada dia.' },
   { to: '/staff/decretos', nome: 'Decretos da guerra', desc: 'Pergunta, opções e o que cada resposta muda no tabuleiro.' },
   { to: '/staff/fauna', nome: 'Fauna', desc: 'Zonas de criaturas, faixas de perícia e biomas.' },
   { to: '/staff/coleta', nome: 'Coleta', desc: 'Recursos de mineração, lenha e coleta.' },

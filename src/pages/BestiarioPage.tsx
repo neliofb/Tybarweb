@@ -54,7 +54,7 @@ export default function BestiarioPage() {
                   <h3 style={{ fontSize: 18, marginBottom: 2 }}>{nomeDe(c)}</h3>
                   <div className="linha" style={{ gap: 6 }}>
                     {c.custom && <span className="selo selo-oficial">Tybar</span>}
-                    {c.domavel && <span className="selo selo-ok">Domável{c.domar != null ? ` · ${c.domar}` : ''}</span>}
+                    {c.domavel && <span className="selo selo-ok" title={c.domar != null ? `Handle Animal ${c.domar}: dá para tentar (50% de chance). Com ${Math.min(120, c.domar + 25)} a doma é certa. Cada dono anterior soma +6.` : undefined}>Domável{c.domar != null ? ` · Handle Animal ${c.domar}` : ''}</span>}
                     {c.montaria && <span className="selo selo-comunidade">Montaria</span>}
                   </div>
                   <div className="stats">
