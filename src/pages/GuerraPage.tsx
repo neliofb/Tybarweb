@@ -1,0 +1,315 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { api } from '../api/client'
+import { useTitulo } from '../components/ui'
+import './guerra.css'
+
+// Tabuleiro: hexmapa.json (público) + estado vivo de /api/guerra/estado.
+// O mapa pintado cobre o mundo 5120x4096; hexes de topo chato, raio R.
+
+type Hex = { id: number; q: number; r: number; x: number; y: number; terreno: string; vizinhos: number[]; regiao: string | null; lugar?: string; tipo?: string; casa?: string }
+type Regiao = { nome: string; tipo: string; casa: string; x: number; y: number; hex: number }
+type Alc = { id: number; escalar: boolean }
+type MinhaHoste = { senhor: number; familia: string; personagem: string; territorio: number; homens: number; lider: number; ordens: { tipo: string; alvo: number }[]; alcance1: Alc[]; alcance2: Alc[]; origem2: number }
+const NOME_ORDEM: Record<string, string> = { Nenhuma: 'sem ordem', Marchar: 'marchar', Atacar: 'atacar', Guarnecer: 'guarnecer', Sitiar: 'sitiar', Forragear: 'forragear', Intrigar: 'intrigar' }
+type HexMapa = { raio: number; largura: number; altura: number; regioes: Regiao[]; hexes: Hex[] }
+type Territorio = { id: number; nome: string; tipo: string; x: number; y: number; dono: string; casa: string; lorde: number; fortificacao: number; cerco: number }
+type Hoste = { senhor: number; nomeSenhor: string; familia: string; casa: string; homens: number; moral: number; prestigio: number; territorio: number; comitiva: number; lider?: number; encontro?: number }
+type Estado = { ciclo: number; proximo: string; casas: { nome: string; poder: number }[]; territorios: Territorio[]; hostes: Hoste[]; decreto: { pergunta: string; aberto: boolean; resultado: string; votaram?: number; opcoes: { texto: string; votos: number }[] } }
+type Ciclo = { ciclo: number; data: string; cronica: string[] }
+
+const CORES: Record<string, string> = {
+  Rothenien: '#b3242c', Khumarin: '#d9a520', Hyvithorian: '#2f7fc4', Zanshirden: '#3f9a52', Asanien: '#8a4fbf',
+  'Manopla Dourada': '#f0c43a', Mesumbeiros: '#7a0f16', 'Velas Livres': '#1c1c22', Aquilranos: '#d98a3a', 'A Raiz': '#5a7a1e', 'Avanço do Norte': '#9fd4e8',
+}
+// Facções que o servidor joga (GuerraIA.cs): base fixa no mapa, aparecem mesmo sem dados ao vivo
+const FACCOES = [
+  { nome: 'Manopla Dourada', x: 2250, y: 1152 }, { nome: 'Mesumbeiros', x: 1432, y: 1559 },
+  { nome: 'Velas Livres', x: 353, y: 979 }, { nome: 'Aquilranos', x: 4724, y: 2396 },
+  { nome: 'A Raiz', x: 4233, y: 1460 }, { nome: 'Avanço do Norte', x: 3159, y: 428 },
+]
+const cor = (casa?: string) => (casa && CORES[casa]) || '#c9b48a'
+
+const hexPts = (cx: number, cy: number, R: number) =>
+  Array.from({ length: 6 }, (_, i) => { const a = (Math.PI / 3) * i; return `${cx + R * Math.cos(a)},${cy + R * Math.sin(a)}` }).join(' ')
+
+function useContagem(alvo?: string) {
+  const [agora, setAgora] = useState(Date.now())
+  useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 1000); return () => clearInterval(t) }, [])
+  if (!alvo) return ''
+  let s = Math.max(0, Math.floor((new Date(alvo).getTime() - agora) / 1000))
+  const d = Math.floor(s / 86400); s %= 86400
+  const h = Math.floor(s / 3600); s %= 3600
+  const m = Math.floor(s / 60); s %= 60
+  return `${d}d ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
+
+export default function GuerraPage() {
+  useTitulo('Guerra dos Dois Tronos')
+  const [mapa, setMapa] = useState<HexMapa>()
+  const [estado, setEstado] = useState<Estado>()
+  const [erro, setErro] = useState(false)
+  const [sel, setSel] = useState<number>()
+  const [grade, setGrade] = useState(true)
+  const [aba, setAba] = useState<'casas' | 'decreto' | 'cronica' | 'ordens'>('casas')
+  const [minhas, setMinhas] = useState<MinhaHoste[]>([])
+  const [modo, setModo] = useState<{ senhor: number; slot: number; tipo: 'Marchar' | 'Atacar' }>()
+  const [msgOrdem, setMsgOrdem] = useState<string>()
+  const [cronica, setCronica] = useState<Ciclo>()
+  const [vista, setVista] = useState({ x: 0, y: 0, z: 1 })
+  const arrasto = useRef<{ x: number; y: number; vx: number; vy: number }>()
+  const caixa = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    fetch('/guerra/hexmapa.json').then(r => r.json()).then(setMapa).catch(() => setErro(true))
+    api.get('/api/guerra/estado').then(r => r.data?.decreto ? setEstado(r.data) : setErro(true)).catch(() => setErro(true))
+    if (localStorage.getItem('token')) api.get('/api/guerra/minha').then(r => {
+      const hs: MinhaHoste[] = r.data?.hostes ?? []
+      setMinhas(hs); if (hs.length) setAba('ordens')
+    }).catch(() => {})
+  }, [])
+
+  const darOrdem = (senhor: number, slot: number, tipo: string, alvo: number) => {
+    setMsgOrdem(undefined)
+    api.post('/api/guerra/ordem', { senhor, slot, tipo, alvo })
+      .then(r => { setMinhas(r.data?.hostes ?? []); setModo(undefined); setMsgOrdem('Ordem registrada. Ela vale na próxima rodada.') })
+      .catch(e => setMsgOrdem(e.response?.data?.error || e.response?.data?.erro || 'O mensageiro não chegou ao acampamento.'))
+  }
+  const hosteModo = modo ? minhas.find(m => m.senhor === modo.senhor) : undefined
+  const alcModo = hosteModo ? (modo!.slot === 0 ? hosteModo.alcance1 : hosteModo.alcance2) : []
+  useEffect(() => {
+    if (!estado || estado.ciclo < 1) return
+    api.get(`/api/guerra/ciclo/${estado.ciclo}`).then(r => r.data?.cronica && setCronica(r.data)).catch(() => {})
+  }, [estado])
+
+  const contagem = useContagem(estado?.proximo)
+  const terrPorId = useMemo(() => new Map((estado?.territorios ?? []).map(t => [t.id, t])), [estado])
+  const hexPorId = useMemo(() => new Map((mapa?.hexes ?? []).map(h => [h.id, h])), [mapa])
+  const hostesPorHex = useMemo(() => {
+    const m = new Map<number, Hoste[]>()
+    for (const h of (estado?.hostes ?? []).filter(x => !x.lider)) m.set(h.territorio, [...(m.get(h.territorio) ?? []), h])
+    return m
+  }, [estado])
+
+  const roda = (e: WheelEvent) => {
+    e.preventDefault()
+    const r = caixa.current!.getBoundingClientRect()
+    const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height
+    setVista(v => {
+      const z = Math.min(4, Math.max(1, v.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)))
+      const k = z / v.z
+      const x = px - (px - v.x) * k, y = py - (py - v.y) * k
+      return limita({ x, y, z })
+    })
+  }
+  const limita = (v: { x: number; y: number; z: number }) => ({ z: v.z, x: Math.min(0, Math.max(1 - v.z, v.x)), y: Math.min(0, Math.max(1 - v.z, v.y)) })
+
+  const rodaRef = useRef(roda); rodaRef.current = roda
+  useEffect(() => {
+    const el = caixa.current; if (!el) return
+    const f = (e: WheelEvent) => rodaRef.current(e)
+    el.addEventListener('wheel', f, { passive: false })
+    return () => el.removeEventListener('wheel', f)
+  }, [])
+
+  const hexSel = sel ? hexPorId.get(sel) : undefined
+  const terrSel = sel ? terrPorId.get(sel) : undefined
+  const nomeSel = terrSel?.nome ?? hexSel?.lugar ?? (hexSel?.regiao ? String(hexSel.regiao) : undefined)
+  const totalVotos = estado?.decreto?.opcoes.reduce((a, o) => a + o.votos, 0) || 1
+  const maxPoder = Math.max(1, ...(estado?.casas ?? []).map(c => c.poder))
+
+  return (
+    <div className="gr">
+      <header className="gr-topo">
+        <div className="gr-titulo">
+          <span className="gr-sobre">Ano 484 · Os herdeiros disputam o trono de Zharkia</span>
+          <h1>Guerra dos Dois Tronos</h1>
+          <div className="gr-duelo">
+            <span style={{ color: cor('Khumarin') }}>Kael de Khumarin</span>
+            <em>contra</em>
+            <span style={{ color: cor('Rothenien') }}>Selvana de Rothenien</span>
+          </div>
+        </div>
+        <div className="gr-relogio">
+          <small>Ciclo {estado?.ciclo ?? '—'} termina em</small>
+          <b>{contagem || '—'}</b>
+          <small>a cada 15 dias, às 21h</small>
+        </div>
+      </header>
+
+      {erro && <p className="gr-aviso">Os mensageiros não voltaram do front. Tente de novo em instantes.</p>}
+
+      <div className="gr-corpo">
+        <div className="gr-mapa" ref={caixa}
+          onMouseDown={e => { arrasto.current = { x: e.clientX, y: e.clientY, vx: vista.x, vy: vista.y } }}
+          onMouseMove={e => {
+            const a = arrasto.current; if (!a) return
+            const r = caixa.current!.getBoundingClientRect()
+            setVista(v => limita({ z: v.z, x: a.vx + (e.clientX - a.x) / r.width, y: a.vy + (e.clientY - a.y) / r.height }))
+          }}
+          onMouseUp={() => { arrasto.current = undefined }} onMouseLeave={() => { arrasto.current = undefined }}>
+          <div className="gr-palco" style={{ transform: `translate(${vista.x * 100}%, ${vista.y * 100}%) scale(${vista.z})` }}>
+            <img src="/guerra/mapa.jpg" alt="Mapa de guerra de Tybar" draggable={false} />
+            {mapa && (
+              <svg viewBox={`0 0 ${mapa.largura} ${mapa.altura}`} preserveAspectRatio="none">
+                <defs>
+                  <filter id="brilho"><feGaussianBlur stdDeviation="14" /></filter>
+                </defs>
+                {mapa.hexes.filter(h => h.terreno !== 'mar').map(h => {
+                  const t = terrPorId.get(h.id)
+                  const dono = t?.casa || h.casa
+                  return (
+                    <polygon key={h.id} points={hexPts(h.x, h.y, mapa.raio - 2)}
+                      className={`gr-hex ${grade ? '' : 'sem'} ${sel === h.id ? 'sel' : ''} ${t?.cerco ? 'cerco' : ''}`}
+                      style={{ fill: dono ? cor(dono) : 'transparent', fillOpacity: dono ? 0.22 : 0 }}
+                      onClick={() => setSel(h.id)} />
+                  )
+                })}
+                {hexSel && hexSel.vizinhos.map(v => { const n = hexPorId.get(v); return n && n.terreno !== 'mar' &&
+                  <polygon key={'v' + v} points={hexPts(n.x, n.y, mapa.raio - 6)} className="gr-viz" /> })}
+                {mapa.regioes.map(r => (
+                  <g key={r.nome} className={`gr-lugar ${r.tipo}`} onClick={() => setSel(r.hex)}>
+                    {r.tipo !== 'regiao' && <circle cx={r.x} cy={r.y} r={r.tipo === 'capital' ? 46 : 34} fill={cor(r.casa)} filter="url(#brilho)" opacity=".8" />}
+                    <circle cx={r.x} cy={r.y} r={r.tipo === 'regiao' ? 9 : r.tipo === 'capital' ? 22 : 16} fill={r.tipo === 'regiao' ? '#e8dcc0' : cor(r.casa)} stroke="#120d08" strokeWidth="5" />
+                    <text x={r.x} y={r.y - (r.tipo === 'regiao' ? 22 : 40)}>{r.nome}</text>
+                  </g>
+                ))}
+                {FACCOES.map(f => (
+                  <g key={f.nome} className="gr-faccao">
+                    <circle cx={f.x} cy={f.y} r="70" fill={cor(f.nome)} opacity=".35" filter="url(#brilho)" />
+                    <path d={`M${f.x - 26},${f.y - 70} h52 v56 l-26,22 l-26,-22 z`} fill={cor(f.nome)} stroke="#e8d3a0" strokeWidth="5" />
+                    <text x={f.x} y={f.y + 52}>{f.nome}</text>
+                  </g>
+                ))}
+                {[...hostesPorHex.entries()].map(([id, hs]) => {
+                  const h = hexPorId.get(id); if (!h) return null
+                  return hs.map((o, i) => (
+                    <g key={o.senhor} className="gr-hoste" transform={`translate(${h.x + i * 110 - (hs.length - 1) * 55},${h.y + 20}) scale(2)`} onClick={() => setSel(id)}>
+                      <path d="M0,-58 L0,4" stroke="#1a120a" strokeWidth="6" />
+                      <path d="M0,-58 L48,-50 L36,-38 L48,-26 L0,-30 Z" fill={cor(o.casa)} stroke="#1a120a" strokeWidth="4" />
+                      <text y="34">{(o.homens / 1000).toFixed(1)}k</text>
+                    </g>
+                  ))
+                })}
+                {minhas.filter(m => !m.lider).map(m => {
+                  const pts = [m.territorio, ...m.ordens.filter(o => o.tipo === 'Marchar' || o.tipo === 'Atacar').map(o => o.alvo)]
+                    .map(id => hexPorId.get(id)).filter(Boolean) as Hex[]
+                  return pts.length > 1 && <g key={'t' + m.senhor} className="gr-trajeto">
+                    {pts.slice(1).map((b, i) => { const a = pts[i]; return <g key={i}>
+                      <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+                      <circle cx={b.x} cy={b.y} r="26" /><text x={b.x} y={b.y + 9}>{i + 1}</text></g> })}
+                  </g>
+                })}
+                {modo && alcModo.map(a => { const h = hexPorId.get(a.id); return h &&
+                  <polygon key={'a' + a.id} points={hexPts(h.x, h.y, mapa.raio - 4)} className={`gr-alc ${a.escalar ? 'escalar' : ''}`}
+                    onClick={e => { e.stopPropagation(); darOrdem(modo.senhor, modo.slot, modo.tipo, a.id) }}>
+                    <title>{(h.lugar || h.regiao || 'Terras sem nome') + (a.escalar ? ' (escalada: leva mais de uma ordem)' : '')}</title>
+                  </polygon> })}
+              </svg>
+            )}
+          </div>
+          {modo && <div className="gr-modo">Clique num território aceso para a ordem {modo.slot + 1} ({NOME_ORDEM[modo.tipo]}). Laranja = montanha/neve, só escalando. <button onClick={() => setModo(undefined)}>cancelar</button></div>}
+          <div className="gr-ctrl">
+            <button onClick={() => setVista(v => limita({ ...v, z: Math.min(4, v.z * 1.3) }))}>+</button>
+            <button onClick={() => setVista(v => limita({ ...v, z: Math.max(1, v.z / 1.3) }))}>−</button>
+            <button onClick={() => setVista({ x: 0, y: 0, z: 1 })}>⟲</button>
+            <button className={grade ? 'on' : ''} onClick={() => setGrade(g => !g)}>⬡</button>
+          </div>
+          {sel && (
+            <div className="gr-ficha">
+              <button className="gr-x" onClick={() => setSel(undefined)}>×</button>
+              <h3>{nomeSel ?? 'Terras sem nome'}</h3>
+              <p className="gr-tag">{terrSel?.tipo ?? hexSel?.tipo ?? hexSel?.terreno}{!terrSel && hexSel?.casa ? ` · ${hexSel.casa}` : ''}{terrSel?.dono ? ` · ${terrSel.dono}` : ''}</p>
+              {terrSel && <ul>
+                {terrSel.fortificacao > 0 && <li>Fortificação {terrSel.fortificacao}</li>}
+                {terrSel.cerco > 0 && <li className="gr-perigo">Sob cerco ({terrSel.cerco})</li>}
+              </ul>}
+              {(hostesPorHex.get(sel) ?? []).map(o => (
+                <div key={o.senhor} className="gr-hc" style={{ borderColor: cor(o.casa) }}>
+                  <b>{o.nomeSenhor}</b> <small>família {o.familia}</small>
+                  {o.encontro ? <div className="gr-perigo">Encontro: unir forças ou disputa política</div> : null}
+                  {(estado?.hostes ?? []).filter(s => s.lider === o.senhor).map(s => <div key={s.senhor}>↳ sub-líder: {s.nomeSenhor} ({s.homens.toLocaleString('pt-BR')} homens)</div>)}
+                  <div>{o.homens.toLocaleString('pt-BR')} homens · moral {o.moral} · prestígio {o.prestigio} · comitiva {o.comitiva}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <aside className="gr-lado">
+          <nav className="gr-abas">
+            <button className={aba === 'casas' ? 'on' : ''} onClick={() => setAba('casas')}>Casas</button>
+            <button className={aba === 'decreto' ? 'on' : ''} onClick={() => setAba('decreto')}>Decreto</button>
+            <button className={aba === 'cronica' ? 'on' : ''} onClick={() => setAba('cronica')}>Crônica</button>
+            {minhas.length > 0 && <button className={aba === 'ordens' ? 'on' : ''} onClick={() => setAba('ordens')}>Ordens</button>}
+          </nav>
+
+          {aba === 'ordens' && <div className="gr-ordens">
+            {minhas.map(m => (
+              <div key={m.senhor} className="gr-hc">
+                <b>Família {m.familia}</b> <small>{m.personagem} · {m.homens.toLocaleString('pt-BR')} homens</small>
+                <div className="gr-onde" onClick={() => setSel(m.territorio)}>Está em {terrPorId.get(m.territorio)?.nome ?? hexPorId.get(m.territorio)?.lugar ?? hexPorId.get(m.territorio)?.regiao ?? 'terras sem nome'}</div>
+                {m.lider ? <p>Sua hoste marcha sob outro estandarte: quem dá as ordens é o líder da união.</p> : [0, 1].map(slot => {
+                  const o = m.ordens[slot]
+                  const alvo = o.alvo ? (terrPorId.get(o.alvo)?.nome ?? hexPorId.get(o.alvo)?.lugar ?? hexPorId.get(o.alvo)?.regiao ?? 'terras sem nome') : ''
+                  return <div key={slot} className="gr-ordem">
+                    <span>Ordem {slot + 1}: <b>{NOME_ORDEM[o.tipo] ?? o.tipo}{alvo ? ' → ' + alvo : ''}</b></span>
+                    <div>
+                      <button onClick={() => setModo({ senhor: m.senhor, slot, tipo: 'Marchar' })}>Marchar</button>
+                      <button onClick={() => setModo({ senhor: m.senhor, slot, tipo: 'Atacar' })}>Atacar</button>
+                      <button onClick={() => darOrdem(m.senhor, slot, 'Guarnecer', 0)}>Guarnecer</button>
+                    </div>
+                  </div>
+                })}
+              </div>
+            ))}
+            {msgOrdem && <p className="gr-msg">{msgOrdem}</p>}
+            <small>Só você vê as suas ordens. Marchar para um território ocupado gera encontro (unir ou disputar); só Atacar gera batalha. A ordem 2 parte de onde a ordem 1 deixar a hoste.</small>
+          </div>}
+
+          {aba === 'casas' && <div className="gr-casas">
+            {(estado?.casas ?? []).slice().sort((a, b) => b.poder - a.poder).map(c => (
+              <div key={c.nome} className="gr-casa">
+                <span className="gr-brasao" style={{ background: cor(c.nome) }} />
+                <div>
+                  <b>{c.nome}</b>
+                  <div className="gr-barra"><i style={{ width: `${(c.poder / maxPoder) * 100}%`, background: cor(c.nome) }} /></div>
+                </div>
+                <em>{c.poder}</em>
+              </div>
+            ))}
+            <h4>Hostes em campo</h4>
+            {(estado?.hostes ?? []).length === 0 && <p className="gr-vazio">Nenhum senhor ergueu estandarte ainda. Fale com o Intendente da Guerra no jogo.</p>}
+            {(estado?.hostes ?? []).slice().sort((a, b) => b.homens - a.homens).map(o => (
+              <button key={o.senhor} className="gr-linha" onClick={() => setSel(o.territorio)}>
+                <span style={{ background: cor(o.casa) }} />{o.lider ? '↳ ' : ''}{o.senhor < 0 ? o.familia : o.nomeSenhor}<em>{o.homens.toLocaleString('pt-BR')}</em>
+              </button>
+            ))}
+          </div>}
+
+          {aba === 'decreto' && estado && <div className="gr-decreto">
+            <p className="gr-perg">{estado.decreto.pergunta}</p>
+            {estado.decreto.opcoes.map(o => (
+              <div key={o.texto} className="gr-voto">
+                <div><span>{o.texto}</span>{!estado.decreto.aberto && <b>{o.votos}</b>}</div>
+                {!estado.decreto.aberto && <div className="gr-barra"><i style={{ width: `${(o.votos / totalVotos) * 100}%` }} /></div>}
+              </div>
+            ))}
+            <small>{estado.decreto.aberto ? `Votação aberta: ${estado.decreto.votaram ?? 0} Senhor(es) já votaram. Os votos só aparecem na rodada do ciclo.` : estado.decreto.resultado}</small>
+          </div>}
+
+          {aba === 'cronica' && <div className="gr-cronica">
+            {!cronica && <p className="gr-vazio">O primeiro ciclo ainda não rolou. A crônica será escrita quando as tropas marcharem.</p>}
+            {cronica?.cronica.map((l, i) => <p key={i} style={{ animationDelay: `${i * 60}ms` }}>{l}</p>)}
+          </div>}
+        </aside>
+      </div>
+
+      <section className="gr-como">
+        <div><b>Erga sua hoste</b><p>A partir de 30 moedas de ouro, mil homens sob seu estandarte. Quem chega com pouco ganha vantagem nos dados.</p></div>
+        <div><b>Duas ordens por ciclo</b><p>Marchar, atacar, sitiar, fortificar ou tramar. Tudo se resolve junto, a cada quinze dias.</p></div>
+        <div><b>O acampamento</b><p>Suas barracas aparecem no mundo, nas cores da família. Ferreiros, caçadores e oradores sustentam a tropa.</p></div>
+        <div><b>O trono</b><p>Cidadelas mudam de dono. Zharkia e Aghaja não caem. O voto decide quem senta.</p></div>
+      </section>
+    </div>
+  )
+}
