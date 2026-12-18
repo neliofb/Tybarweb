@@ -10,13 +10,13 @@ import { useSessao } from '../auth'
 type Hex = { id: number; q: number; r: number; x: number; y: number; terreno: string; vizinhos: number[]; regiao: string | null; lugar?: string; tipo?: string; casa?: string }
 type Regiao = { nome: string; tipo: string; casa: string; x: number; y: number; hex: number }
 type Alc = { id: number; escalar: boolean }
-type MinhaHoste = { senhor: number; familia: string; personagem: string; territorio: number; homens: number; lider: number; ordens: { tipo: string; alvo: number }[]; alcance1: Alc[]; alcance2: Alc[]; origem2: number }
+type MinhaHoste = { senhor: number; familia: string; personagem: string; territorio: number; homens: number; lider: number; voto?: number; ordens: { tipo: string; alvo: number }[]; alcance1: Alc[]; alcance2: Alc[]; origem2: number }
 const NOME_ORDEM: Record<string, string> = { Nenhuma: 'sem ordem', Marchar: 'marchar', Atacar: 'atacar', Guarnecer: 'guarnecer', Sitiar: 'sitiar', Forragear: 'forragear', Intrigar: 'intrigar' }
 type HexMapa = { raio: number; largura: number; altura: number; regioes: Regiao[]; hexes: Hex[] }
 type Territorio = { id: number; nome: string; tipo: string; x: number; y: number; dono: string; casa: string; lorde: number; fortificacao: number; cerco: number }
 type Lado = { lado: string; cofre: string; espiado?: { banco: number; homens: number; madeira: number; ferro: number; algodao: number; comida: number; reagentes: number } }
 type Hoste = { senhor: number; nomeSenhor: string; familia: string; casa: string; homens: number; tropa?: string; moral: number; prestigio: number; territorio: number; comitiva: number; lider?: number; encontro?: number }
-type Estado = { ciclo: number; proximo: string; casas: { nome: string; poder: number }[]; territorios: Territorio[]; hostes: Hoste[]; decreto: { pergunta: string; aberto: boolean; resultado: string; votaram?: number; opcoes: { texto: string; votos: number }[] } }
+type Estado = { ciclo: number; proximo: string; casas: { nome: string; poder: number }[]; territorios: Territorio[]; hostes: Hoste[]; decreto: { pergunta: string; aberto: boolean; resultado: string; votaram?: number; grande?: boolean; opcoes: { texto: string; votos: number }[] } }
 type Ciclo = { ciclo: number; data: string; cronica: string[] }
 
 const CORES: Record<string, string> = {
@@ -82,6 +82,30 @@ export default function GuerraPage() {
       .then(r => { setLados(r.data?.lados ?? []); setMsgEspiao('Seu espião voltou com o relatório de ' + lado + '.') })
       .catch(e => setMsgEspiao(e.response?.data?.error || 'O espião não voltou.'))
   }
+  const [popupFechado, setPopupFechadoS] = useState(false)
+  const [msgVoto, setMsgVoto] = useState<string>()
+  const votar = (senhor: number, opcao: number) => {
+    setMsgVoto(undefined)
+    api.post('/api/guerra/votar', { senhor, opcao })
+      .then(r => { setMinhas(r.data?.hostes ?? []); setMsgVoto('Voto registrado. Dá para mudar até a rodada do ciclo.') })
+      .catch(e => setMsgVoto(e.response?.data?.error || 'O voto não chegou.'))
+  }
+  const senhores = minhas.filter(m => !m.lider)
+  // popup do decreto sobre o mapa: para todos enquanto a votação está aberta; fechou, só volta num decreto novo
+  const chavePopup = 'gr-decreto-visto:' + (estado?.decreto.pergunta ?? '')
+  const jaViu = typeof sessionStorage !== 'undefined' && sessionStorage.getItem(chavePopup) === '1'
+  const setPopupFechado = (v: boolean) => { if (v) sessionStorage.setItem(chavePopup, '1'); setPopupFechadoS(v) }
+  const faltaVotar = !!estado?.decreto.aberto && senhores.some(m => (m.voto ?? -1) < 0)
+  const arteDecreto = estado?.decreto.grande ? '/guerra/decreto_ouro.png' : '/guerra/decreto_prata.png'
+  /** Bloco de voto: um por hoste de Senhor da conta. */
+  const Votacao = () => estado?.decreto.aberto && senhores.length > 0 ? <div className="gr-meu-voto">
+    {senhores.map(m => <div key={m.senhor}>
+      <b>Família {m.familia}</b> <small>({m.personagem})</small>
+      <div className="gr-opcoes-voto">{estado.decreto.opcoes.map((o, i) => (
+        <button key={i} className={m.voto === i ? 'on' : ''} onClick={() => votar(m.senhor, i)}>{m.voto === i ? '✓ ' : ''}{o.texto}</button>))}</div>
+    </div>)}
+    {msgVoto && <p className="gr-msg">{msgVoto}</p>}
+  </div> : null
   const forca = (o: Hoste) => o.homens >= 0 ? (o.homens / 1000).toFixed(1) + 'k' : (o.tropa ?? '?')
   const darOrdem = (senhor: number, slot: number, tipo: string, alvo: number) => {
     setMsgOrdem(undefined)
@@ -134,6 +158,19 @@ export default function GuerraPage() {
 
   return (
     <div className="gr">
+      {estado?.decreto.aberto && (faltaVotar || !jaViu) && !popupFechado && estado && <div className="gr-popup-fundo" onClick={() => setPopupFechado(true)}>
+        <div className={'gr-popup' + (estado.decreto.grande ? ' ouro' : '')} onClick={e => e.stopPropagation()}>
+          <img src={arteDecreto} alt="" />
+          <h3>{estado.decreto.grande ? 'Decreto de grande impacto' : 'Decreto aberto'}</h3>
+          <p className="gr-perg">{estado.decreto.pergunta}</p>
+          {senhores.length > 0
+            ? <p>{faltaVotar ? 'Você ainda não votou.' : 'Seu voto está registrado; dá para mudar até a rodada.'} O voto do Senhor vale 5, e cada pessoa da comitiva soma 1.</p>
+            : <p>Os Lordes em guerra votam: no Intendente, no jogo, ou aqui no site. {estado.decreto.votaram ?? 0} já votaram. O resultado sai na rodada do ciclo e muda o tabuleiro.</p>}
+          {senhores.length === 0 && <ul className="gr-popup-opcoes">{estado.decreto.opcoes.map((o, i) => <li key={i}>{o.texto}</li>)}</ul>}
+          <Votacao />
+          <button className="gr-popup-fechar" onClick={() => setPopupFechado(true)}>{faltaVotar ? 'Votar depois' : 'Fechar'}</button>
+        </div>
+      </div>}
       <header className="gr-topo">
         <div className="gr-titulo">
           <span className="gr-sobre">Ano 484 · Os herdeiros disputam o trono de Zharkia</span>
@@ -316,7 +353,9 @@ export default function GuerraPage() {
           </div>}
 
           {aba === 'decreto' && estado && <div className="gr-decreto">
+            <img className="gr-selo" src={arteDecreto} alt={estado.decreto.grande ? 'Decreto de grande impacto' : 'Decreto'} />
             <p className="gr-perg">{estado.decreto.pergunta}</p>
+            <Votacao />
             {estado.decreto.opcoes.map(o => (
               <div key={o.texto} className="gr-voto">
                 <div><span>{o.texto}</span>{!estado.decreto.aberto && <b>{o.votos}</b>}</div>

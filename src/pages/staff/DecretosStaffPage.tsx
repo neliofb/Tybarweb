@@ -5,7 +5,7 @@ import '../guerra.css'
 
 type Efeito = { tipo: string; a: string; b: string; n: number }
 type Opcao = { texto: string; efeitos: Efeito[] }
-type Decreto = { id: string; pergunta: string; descricao: string; opcoes: Opcao[] }
+type Decreto = { id: string; pergunta: string; descricao: string; grande?: boolean; opcoes: Opcao[] }
 type Dados = {
   decretos: Decreto[]; ativo: string; aberto: boolean; trono: string
   casas: string[]; lados: string[]; recursos: string[]; territorios: { id: number; nome: string }[]
@@ -144,6 +144,11 @@ export default function DecretosStaffPage({ embutido }: { embutido?: boolean } =
         {dec && <section className="dec-editor">
           {vemDe.length > 0 && <p className="dec-vem">Esta votação abre sozinha quando, em “{vemDe[0].x.pergunta}”, ganhar “{vemDe[0].o.texto || 'resposta ' + (vemDe[0].oi + 1)}”.</p>}
           <label className="dec-pergunta">Pergunta<input value={dec.pergunta} placeholder="Ex.: Quem deve suceder ao trono de Zharkia?" onChange={e => mudar(x => { x.pergunta = e.target.value })} /></label>
+          <div className="dec-tipo">
+            <span>Tipo do decreto:</span>
+            <button className={!dec.grande ? 'on prata' : 'prata'} onClick={() => mudar(x => { x.grande = false })}><img src="/guerra/decreto_prata.png" alt="" />Secundário (prata)</button>
+            <button className={dec.grande ? 'on ouro' : 'ouro'} onClick={() => mudar(x => { x.grande = true })}><img src="/guerra/decreto_ouro.png" alt="" />Grande impacto (dourado)</button>
+          </div>
           <label>Anotação só para a staff (opcional)<input value={dec.descricao} onChange={e => mudar(x => { x.descricao = e.target.value })} /></label>
 
           {dec.opcoes.map((o, oi) => (
