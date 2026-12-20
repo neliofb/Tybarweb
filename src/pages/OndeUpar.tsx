@@ -176,17 +176,6 @@ export default function OndeUpar({ mapa }: { mapa: Mapa }) {
                   </g>
                 )
               })}
-              {verAreas && areas.map(a => {
-                const r = a.maior, fonte = Math.min(18 / s, r.largura / 5, r.altura / 1.6)
-                if (fonte * s < 9) return null
-                return (
-                  <text key={a.id + 't'} x={r.x + r.largura / 2} y={r.y + r.altura / 2} textAnchor="middle" dominantBaseline="middle"
-                    fontSize={fonte} fontFamily="Cinzel, serif" fontWeight={700} fill="#fff" stroke="#000" strokeWidth={fonte / 7} paintOrder="stroke"
-                    opacity={verPontos ? .75 : 1} style={{ pointerEvents: 'none' }}>
-                    {a.f.min}–{a.f.max}{a.peso > 1 ? (a.peso === 3 ? ' · grupo' : ' · dupla') : ''}
-                  </text>
-                )
-              })}
               {verPontos && pontos.map((p, i) => {
                 if (p.oculto && !staff) return null
                 const pr = p.tipo === 'procedural', cor = pr ? '#b48cff' : '#ff9c4a', r = Math.max(p.raio, 14 / s), esc = i === ponto
