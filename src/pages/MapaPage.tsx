@@ -63,11 +63,8 @@ export default function MapaPage({ abaInicial }: { abaInicial?: 'criaturas' | 'u
     </div>
   )
   if (aba === 'upar') return (
-    <div className="pagina pagina-larga">
-      <CabecalhoPagina sobre="Mundo" titulo="Onde upar">
-        Cada região de Felucca é feita para uma faixa de perícia de combate: os monstros que nascem ali lutam nesse patamar. Escolha a sua perícia e veja onde vale a pena caçar.
-      </CabecalhoPagina>
-      {abas}
+    <div className="pagina pagina-larga upar-pagina">
+      <div className="upar-titulo"><h1>Onde upar</h1>{abas}</div>
       {d.carregando && <Carregando />}
       {d.erro && <Erro erro={d.erro} tentar={d.carregar} />}
       {m && <OndeUpar mapa={m} />}

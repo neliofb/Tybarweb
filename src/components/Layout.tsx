@@ -24,7 +24,7 @@ export default function Layout() {
   return (
     <>
       <a className="pular" href="#conteudo">Pular para o conteúdo</a>
-      <header className={"cab" + (s.logado ? " cab-cheia" : "")}>
+      <header className="cab">
         <Link to="/" className="marca" aria-label="Tybar, início">
           <Sigilo /><span className="marca-nome">TYBAR</span>
         </Link>
@@ -34,37 +34,34 @@ export default function Layout() {
         <nav id="nav-principal" className={'nav' + (aberto ? ' aberto' : '')} aria-label="Navegação principal">
           <div className="nav-grupo">
             <NavLink to="/" end className={cls}>Início</NavLink>
-            <NavLink to="/codice" className={cls}>Códice</NavLink>
-            <NavLink to="/features" className={cls}>Features</NavLink>
-            <NavLink to="/simulador" className={cls}>Simulador</NavLink>
-            <NavLink to="/builds" className={cls}>Builds</NavLink>
-            <NavLink to="/faccoes" className={cls}>Facções</NavLink>
             <NavLink to="/mapa" className={cls}>Onde upar</NavLink>
+            <Submenu rotulo="O mundo" itens={[
+              { to: '/codice', nome: 'Códice', desc: 'O manual do jogo' },
+              { to: '/features', nome: 'Features', desc: 'O que o Tybar tem de novo' },
+              { to: '/faccoes', nome: 'Facções', desc: 'Povos e história' },
+              ...(s.logado ? [{ to: '/bestiario', nome: 'Bestiário', desc: 'Criaturas do mundo' }] : []),
+            ]} />
+            <Submenu rotulo="Personagem" itens={[
+              { to: '/simulador', nome: 'Simulador', desc: 'Monte a ficha antes de jogar' },
+              { to: '/builds', nome: 'Builds', desc: 'Builds sugeridas' },
+              ...(s.logado ? [
+                { to: '/minhas-builds', nome: 'Minhas builds', desc: 'As que você salvou' },
+                { to: '/talentos', nome: 'Talentos', desc: 'Árvore de talentos' },
+                { to: '/oficios', nome: 'Ofícios', desc: 'Receitas e profissões' },
+              ] : []),
+            ]} />
+            {s.logado && <Submenu rotulo="Comunidade" itens={[
+              { to: '/guerra', nome: 'Guerra', desc: 'Tabuleiro e decretos' },
+              { to: '/faccoes-em-jogo', nome: 'Facções em jogo', desc: 'Quem está em cada lado' },
+              { to: '/escrever-livro', nome: 'Escrever livro', desc: 'Vai para a biblioteca do jogo' },
+              { to: '/denunciar', nome: 'Denunciar', desc: 'Avise a staff' },
+            ]} />}
+            {s.staff && <Submenu rotulo="Staff" destaque itens={[
+              { to: '/staff', nome: 'Painel da staff', desc: 'Todas as ferramentas' },
+              { to: '/staff/catalogo-custom', nome: 'Itens e animações', desc: 'Catálogo de arte' },
+              { href: '/staff/ia/', nome: 'IA do Tybar', desc: 'Perguntas sobre o shard', aoClicar: abrirIA },
+            ]} />}
           </div>
-          {s.logado && (
-            <div className="nav-grupo" aria-label="Área do jogador">
-              <span className="nav-rotulo">Jogador</span>
-              <NavLink to="/guerra" className={cls}>Guerra</NavLink>
-              <NavLink to="/faccoes-em-jogo" className={cls}>Facções em jogo</NavLink>
-              <NavLink to="/bestiario" className={cls}>Bestiário</NavLink>
-              <NavLink to="/oficios" className={cls}>Ofícios</NavLink>
-              <NavLink to="/talentos" className={cls}>Talentos</NavLink>
-              <NavLink to="/minhas-builds" className={cls}>Minhas builds</NavLink>
-              <NavLink to="/escrever-livro" className={cls}>Escrever livro</NavLink>
-              <NavLink to="/denunciar" className={cls}>Denunciar</NavLink>
-            </div>
-          )}
-          {s.staff && (
-            <div className="nav-grupo" aria-label="Área da staff">
-              <NavLink to="/staff" className={cls}>Staff</NavLink>
-              <NavLink to="/staff/catalogo-custom" className={cls}>Itens e animações</NavLink>
-              <a href="/staff/ia/" onClick={() => {
-                // A página da IA é servida à parte pelo Caddy, que confere este cookie (cópia do token do login).
-                const t = localStorage.getItem('token')
-                if (t) document.cookie = `tybar_cat=${encodeURIComponent(t)}; Path=/; Max-Age=86400; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`
-              }}>IA do Tybar</a>
-            </div>
-          )}
           <div className="cab-conta">
             {s.logado ? (
               <>
@@ -97,6 +94,38 @@ export default function Layout() {
       </footer>
       {import.meta.env.VITE_MOCK === '1' && <div className="selo-modo">Dados de teste (mock)</div>}
     </>
+  )
+}
+
+// A página da IA é servida à parte pelo Caddy, que confere este cookie (cópia do token do login).
+export function abrirIA() {
+  const t = localStorage.getItem('token')
+  if (t) document.cookie = `tybar_cat=${encodeURIComponent(t)}; Path=/; Max-Age=86400; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`
+}
+
+type ItemMenu = { to?: string; href?: string; nome: string; desc?: string; aoClicar?: () => void }
+/** Grupo do menu: no computador abre uma caixa embaixo; no celular (menu lateral) vira lista com título. */
+function Submenu({ rotulo, itens, destaque }: { rotulo: string; itens: ItemMenu[]; destaque?: boolean }) {
+  const [aberto, setAberto] = useState(false)
+  const loc = useLocation()
+  useEffect(() => setAberto(false), [loc.pathname, loc.search])
+  const ativo = itens.some(i => i.to && (loc.pathname === i.to.split('?')[0] || (i.to !== '/staff' && loc.pathname.startsWith(i.to + '/')) || (i.to === '/staff' && loc.pathname.startsWith('/staff'))))
+  if (itens.length === 0) return null
+  return (
+    <div className={'submenu' + (aberto ? ' aberto' : '') + (destaque ? ' submenu-staff' : '')} onMouseLeave={() => setAberto(false)}>
+      <button type="button" className={'submenu-btn' + (ativo ? ' ativo' : '')} aria-expanded={aberto} onClick={() => setAberto(a => !a)}>
+        {rotulo} <span aria-hidden="true" className="submenu-seta">▾</span>
+      </button>
+      <div className="submenu-caixa" role="menu">
+        {itens.map(i => i.to ? (
+          <NavLink key={i.nome} to={i.to} role="menuitem" className={({ isActive }) => (isActive ? 'ativo' : '')}>
+            <strong>{i.nome}</strong>{i.desc && <small>{i.desc}</small>}
+          </NavLink>
+        ) : (
+          <a key={i.nome} href={i.href} role="menuitem" onClick={i.aoClicar}><strong>{i.nome}</strong>{i.desc && <small>{i.desc}</small>}</a>
+        ))}
+      </div>
+    </div>
   )
 }
 

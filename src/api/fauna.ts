@@ -22,6 +22,7 @@ export interface Aparicao {
   grupoMin?: number
   grupoMax?: number
   maximo?: number
+  jogadores?: number
 }
 
 export interface Bioma {
@@ -59,9 +60,11 @@ export interface Zona {
   grupoMin?: number | null
   grupoMax?: number | null
   maximo?: number | null
+  jogadores?: number
   ajustes?: Ajustes
 }
 
+export interface PontoDeInteresse { id?: number; oculto?: boolean; tipo: 'procedural' | 'aberta'; nome: string; x: number; y: number; raio: number; min?: number; max?: number; nivel?: number }
 export interface CriaturaCatalogo { tipo: string; nome: string; perigoso?: boolean }
 
 export interface MapaFauna {
@@ -77,6 +80,7 @@ export interface MapaFauna {
   zonas: Zona[]
   criaturas: CriaturaCatalogo[]
   climas: string[]
+  pontos: PontoDeInteresse[]
   /** bioma pintado pela staff por cima do original (por nome do bioma) */
   ajustesBiomas?: { bioma: string; retangulos: Retangulo[] }[]
   geradoEm?: string
@@ -112,6 +116,7 @@ function aparicao(a: any): Aparicao {
     grupoMin: num(a.grupoMin ?? a.grupo_min ?? a.grupo?.[0] ?? a.grupo?.min),
     grupoMax: num(a.grupoMax ?? a.grupo_max ?? a.grupo?.[1] ?? a.grupo?.max),
     maximo: num(a.maximo ?? a.max ?? a.maxVivos ?? a.max_vivos),
+    jogadores: num(a.jogadores),
   }
 }
 
@@ -153,7 +158,7 @@ export function normalizarMapa(d: any): MapaFauna {
       nomeCriatura: String(z.criatura?.nome ?? z.nomeCriatura ?? z.nome_criatura ?? z.pt ?? tipo),
       retangulos: (z.retangulos ?? z.areas ?? []).map(retangulo),
       horario: a.horario, perigoso: a.perigoso, clima: z.clima || undefined,
-      nivel: num(z.nivel), grupoMin: a.grupoMin, grupoMax: a.grupoMax, maximo: a.maximo,
+      nivel: num(z.nivel), grupoMin: a.grupoMin, grupoMax: a.grupoMax, maximo: a.maximo, jogadores: a.jogadores,
       ajustes: z.ajustes ?? undefined,
     }
   })
@@ -164,6 +169,7 @@ export function normalizarMapa(d: any): MapaFauna {
   return {
     largura, altura, celula, colunas, linhas, grade: grade(g.dados ?? g.rle ?? g.celulas, colunas * linhas),
     biomas, zonas, criaturas: [...vistos.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt')),
+    pontos: Array.isArray(d.pontos) ? d.pontos : [],
     climas: d.climas ?? ['chuva', 'tempestade', 'neve', 'nevasca', 'névoa', 'calor'],
     geradoEm: d.gerado_em ?? d.geradoEm,
     ajustesBiomas: (d.ajustes_biomas ?? []).map((a: any) => ({ bioma: String(a.bioma), retangulos: (a.retangulos ?? []).map(retangulo) })),
@@ -295,3 +301,6 @@ export const salvarBiomasAjustes = (aj: { bioma: string; retangulos: Retangulo[]
   api.post<{ ok: boolean; biomas?: any[]; problemas?: string[] }>('/api/staff/fauna/biomas', {
     biomas: aj.map(a => ({ bioma: a.bioma, retangulos: a.retangulos.map(r => ({ x: Math.round(r.x), y: Math.round(r.y), largura: Math.round(r.largura), altura: Math.round(r.altura) })) })),
   })
+
+/** staff: renomeia o ponto (muda o nome no Ateliê/pedra) e/ou esconde do site (não apaga no Ateliê) */
+export const editarPonto = (id: number, mud: { nome?: string; oculto?: boolean }) => api.post<{ ok: boolean }>('/api/staff/fauna/pontos', { id, ...mud })
