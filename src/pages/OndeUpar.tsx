@@ -115,6 +115,7 @@ export default function OndeUpar({ mapa }: { mapa: Mapa }) {
   const [verPontos, setVerPontos] = useState(true)
   const [listaDg, setListaDg] = useState(false)
   const [ponto, setPonto] = useState<number | null>(null)
+  const [soPonto, setSoPonto] = useState(false)
   const [mudancas, setMudancas] = useState<Record<number, { nome?: string; oculto?: boolean }>>({})
   const [nomeEd, setNomeEd] = useState('')
   const [salvando, setSalvando] = useState('')
@@ -139,12 +140,13 @@ export default function OndeUpar({ mapa }: { mapa: Mapa }) {
   if (d.erro) return <Erro erro={d.erro} tentar={d.carregar} />
 
   const tocar = (x: number, y: number) => {
+    setSoPonto(false)
     const ip = verPontos ? pontos.findIndex(p => (staff || !p.oculto) && Math.hypot(p.x - x, p.y - y) <= Math.max(p.raio, 40)) : -1
     setPonto(ip >= 0 ? ip : null); if (ip >= 0) setNomeEd(pontos[ip].nome)
     const a = areas.find(a => a.rets.some(r => x >= r.x && x < r.x + r.largura && y >= r.y && y < r.y + r.altura))
     setSel(a?.id ?? null)
   }
-  const escolherPonto = (i: number) => { setPonto(i); setNomeEd(pontos[i].nome); const p = pontos[i]; setSel(areas.find(a => a.rets.some(r => p.x >= r.x && p.x < r.x + r.largura && p.y >= r.y && p.y < r.y + r.altura))?.id ?? null) }
+  const escolherPonto = (i: number) => { setPonto(i); setNomeEd(pontos[i].nome); setSoPonto(true); setSel(null) }
 
   const vis = pontos.map((p, i) => ({ p, i })).filter(({ p }) => staff || !p.oculto)
   const proc = vis.filter(v => v.p.tipo === 'procedural').sort((a, b) => (a.p.min ?? 0) - (b.p.min ?? 0))
@@ -176,13 +178,23 @@ export default function OndeUpar({ mapa }: { mapa: Mapa }) {
                   </g>
                 )
               })}
+              <defs>
+                <filter id="mancha-f" x="-50%" y="-50%" width="200%" height="200%">
+                  <feTurbulence type="fractalNoise" baseFrequency=".012" numOctaves={2} seed={7} result="ruido" />
+                  <feDisplacementMap in="SourceGraphic" in2="ruido" scale={90} result="torto" />
+                  <feGaussianBlur in="torto" stdDeviation={22} />
+                </filter>
+              </defs>
               {verPontos && pontos.map((p, i) => {
                 if (p.oculto && !staff) return null
-                const pr = p.tipo === 'procedural', cor = pr ? '#b48cff' : '#ff9c4a', r = Math.max(p.raio, 14 / s), esc = i === ponto
+                if (soPonto && ponto !== null && i !== ponto) return null
+                const pr = p.tipo === 'procedural', cor = pr ? '#b896ff' : '#f0a050', r = Math.max(Math.max(p.raio, 110) * 1.6, 14 / s), esc = i === ponto
                 return (
-                  <g key={'p' + i} style={{ cursor: 'pointer' }}>
-                    <circle cx={p.x} cy={p.y} r={r} fill={cor} fillOpacity={p.oculto ? .05 : esc ? .35 : .18} stroke={p.oculto ? '#777' : esc ? '#fff' : cor} strokeWidth={(esc ? 3 : 2) / s} strokeDasharray={`${6 / s} ${4 / s}`} />
-                    <text x={p.x} y={p.y} textAnchor="middle" dominantBaseline="middle" fontSize={18 / s} fill="#fff" stroke="#000" strokeWidth={3 / s} paintOrder="stroke" style={{ pointerEvents: 'none' }}>{pr ? '◆' : '⚔'}</text>
+                  <g key={'p' + i} style={{ cursor: 'pointer', mixBlendMode: 'screen' }} opacity={p.oculto ? .3 : 1} filter="url(#mancha-f)">
+                    {[0, 1, 2].map(k => {
+                      const sem = ((p.id ?? i) * 7919 + k * 104729) % 1000 / 1000, ang = sem * 6.283, d = k ? r * .45 : 0
+                      return <circle key={k} cx={p.x + Math.cos(ang) * d} cy={p.y + Math.sin(ang) * d} r={r * (k ? .7 : 1)} fill={cor} fillOpacity={(k ? .22 : .32) * (esc ? 1.8 : 1)} />
+                    })}
                   </g>
                 )
               })}
@@ -234,7 +246,7 @@ export default function OndeUpar({ mapa }: { mapa: Mapa }) {
                 <p className="discreto" style={{ margin: '6px 0 0' }}>{p.oculto ? 'Escondido: só a staff vê (cinza).' : 'Esconder não apaga nada no Ateliê.'}</p>
               </div>
             )}
-            <button className="btn-link" onClick={() => setPonto(null)}>fechar</button>
+            <button className="btn-link" onClick={() => { setPonto(null); setSoPonto(false) }}>fechar</button>
           </section>) })()}
 
         {verAreas && (
