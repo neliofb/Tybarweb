@@ -222,8 +222,26 @@ function TopicoCacadas() {
   )
 }
 
+function TopicoAquilranos() {
+  return (
+    <>
+      <video controls preload="metadata" poster="/videos/aquilranos.jpg" style={{ width: '100%', maxWidth: 1000, display: 'block', borderRadius: 6, background: '#000', aspectRatio: '16/9' }}>
+        <source src="/videos/aquilranos.mp4" type="video/mp4" />
+      </video>
+      <p>Duas classes do povo do deserto, só para <b>Aquilranos</b>. O vídeo mostra as duas em ação.</p>
+      <h3>Feiticeiro de Aquil</h3>
+      <p>Não usa mana, reagente nem grimório: cada magia cobra <b>vida</b> e <b>estamina</b>. São <b>33 magias</b>, e no <b>Totem de Aquil</b> ele escolhe até 11 para levar.</p>
+      <p>Cada magia aumenta o <b>Calor</b> do corpo, e os olhos ficam vermelhos. Com mais Calor, o fogo fere mais e cobra mais vida. Em 100, vem a <b>Combustão</b>: ele fere quem está perto, perde vida e fica alguns segundos sem conjurar.</p>
+      <h3>Fúria do Deserto</h3>
+      <p>O guerreiro come o <b>Cogumelo da Duna</b> e entra em Fúria por até <b>2 minutos</b>: bate mais forte e recebe <b>metade do dano</b>, mas fica sem poção de cura e sem bandagem. O cogumelo nasce na areia do <b>Deserto de Aquil</b> e, mais raro, no <b>Deserto de Asan</b>.</p>
+      <p>Depois vem a <b>ressaca</b>, de até <b>5 minutos</b>: menos atributos, golpes mais fracos e mais dano recebido. Até ela passar, o corpo recusa outro cogumelo.</p>
+    </>
+  )
+}
+
 const TOPICOS: { id: string; titulo: string; Corpo: () => JSX.Element }[] = [
   { id: 'vocacoes', titulo: 'Vocações e Traços', Corpo: TopicoVocacoes },
+  { id: 'aquilranos', titulo: 'Aquilranos: duas classes', Corpo: TopicoAquilranos },
   { id: 'navio', titulo: 'Navio', Corpo: TopicoNavio },
   { id: 'construcao', titulo: 'Construção (Mansory)', Corpo: TopicoConstrucao },
   { id: 'missoes', titulo: 'Missões para workers', Corpo: TopicoMissoesWorkers },
