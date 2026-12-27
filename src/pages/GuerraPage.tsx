@@ -123,6 +123,7 @@ export default function GuerraPage() {
   const contagem = useContagem(estado?.proximo)
   const terrPorId = useMemo(() => new Map((estado?.territorios ?? []).map(t => [t.id, t])), [estado])
   const hexPorId = useMemo(() => new Map((mapa?.hexes ?? []).map(h => [h.id, h])), [mapa])
+  const nomeHex = (id: number) => { const h = hexPorId.get(id); return terrPorId.get(id)?.nome ?? h?.lugar ?? h?.regiao ?? (h?.terreno === 'mar' ? 'alto-mar' : 'terras sem nome') }
   const hostesPorHex = useMemo(() => {
     const m = new Map<number, Hoste[]>()
     for (const h of (estado?.hostes ?? []).filter(x => !x.lider)) m.set(h.territorio, [...(m.get(h.territorio) ?? []), h])
@@ -254,12 +255,12 @@ export default function GuerraPage() {
                 {modo && alcModo.map(a => { const h = hexPorId.get(a.id); return h &&
                   <polygon key={'a' + a.id} points={hexPts(h.x, h.y, mapa.raio - 4)} className={`gr-alc ${a.escalar ? 'escalar' : ''}`}
                     onClick={e => { e.stopPropagation(); darOrdem(modo.senhor, modo.slot, modo.tipo, a.id) }}>
-                    <title>{(h.lugar || h.regiao || 'Terras sem nome') + (a.escalar ? ' (escalada: leva mais de uma ordem)' : '')}</title>
+                    <title>{(h.lugar || h.regiao || (h.terreno === 'mar' ? 'Mar aberto (a tropa vai de navio)' : 'Terras sem nome')) + (a.escalar ? ' (escalada: leva mais de uma ordem)' : '')}</title>
                   </polygon> })}
               </svg>
             )}
           </div>
-          {modo && <div className="gr-modo">Clique num território aceso para a ordem {modo.slot + 1} ({NOME_ORDEM[modo.tipo]}). Laranja = montanha/neve, só escalando. <button onClick={() => setModo(undefined)}>cancelar</button></div>}
+          {modo && <div className="gr-modo">Clique num território aceso para a ordem {modo.slot + 1} ({NOME_ORDEM[modo.tipo]}). Laranja = montanha/neve, só escalando. No mar, a tropa vai de navio. <button onClick={() => setModo(undefined)}>cancelar</button></div>}
           <div className="gr-ctrl">
             <button onClick={() => setVista(v => limita({ ...v, z: Math.min(4, v.z * 1.3) }))}>+</button>
             <button onClick={() => setVista(v => limita({ ...v, z: Math.max(1, v.z / 1.3) }))}>−</button>
@@ -301,10 +302,10 @@ export default function GuerraPage() {
             {minhas.map(m => (
               <div key={m.senhor} className="gr-hc">
                 <b>Família {m.familia}</b> <small>{m.personagem} · {m.homens.toLocaleString('pt-BR')} homens</small>
-                <div className="gr-onde" onClick={() => setSel(m.territorio)}>Está em {terrPorId.get(m.territorio)?.nome ?? hexPorId.get(m.territorio)?.lugar ?? hexPorId.get(m.territorio)?.regiao ?? 'terras sem nome'}</div>
+                <div className="gr-onde" onClick={() => setSel(m.territorio)}>Está em {nomeHex(m.territorio)}</div>
                 {m.lider ? <p>Sua hoste marcha sob outro estandarte: quem dá as ordens é o líder da união.</p> : [0, 1].map(slot => {
                   const o = m.ordens[slot]
-                  const alvo = o.alvo ? (terrPorId.get(o.alvo)?.nome ?? hexPorId.get(o.alvo)?.lugar ?? hexPorId.get(o.alvo)?.regiao ?? 'terras sem nome') : ''
+                  const alvo = o.alvo ? nomeHex(o.alvo) : ''
                   return <div key={slot} className="gr-ordem">
                     <span>Ordem {slot + 1}: <b>{NOME_ORDEM[o.tipo] ?? o.tipo}{alvo ? ' → ' + alvo : ''}</b></span>
                     <div>
