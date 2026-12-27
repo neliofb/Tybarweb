@@ -250,6 +250,9 @@ export const enviarPedido = (login: string, senha: string) =>
 // ── Bestiário e ofícios (logado) ────────────────────────────────────
 export interface Criatura {
   tipo: string; nome: string; pt?: string; custom?: boolean
+  /** faixas de vários exemplares; vida_gelo = selvagem em área de gelo */
+  vida_min?: number; vida_max?: number; vida_gelo_min?: number; vida_gelo_max?: number
+  str_min?: number; dex_min?: number; int_min?: number
   vida?: number; str?: number; dex?: number; int?: number; dmin?: number; dmax?: number; armadura?: number
   /** físico, fogo, frio, veneno, energia */
   res?: number[]

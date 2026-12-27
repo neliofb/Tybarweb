@@ -4,6 +4,7 @@ import { Busca, CabecalhoPagina, Carregando, Erro, useDados, useTitulo } from '.
 
 const RES = ['Físico', 'Fogo', 'Frio', 'Veneno', 'Energia']
 const nomeDe = (c: Criatura) => c.pt || c.nome.replace(/^(a|an|the) /i, '')
+const faixa = (a?: number, b?: number) => b == null ? '—' : a == null || a === b ? `${b}` : `${a}–${b}`
 
 export default function BestiarioPage() {
   useTitulo('Bestiário')
@@ -25,7 +26,7 @@ export default function BestiarioPage() {
   return (
     <div className="pagina pagina-larga">
       <CabecalhoPagina sobre="Jogador" titulo="Bestiário de Tybar">
-        As criaturas do mundo com os números do jogo: vida, dano, resistências, onde vivem e o que rendem.
+        As criaturas do mundo com os números do jogo: vida, dano, resistências, onde vivem e o que rendem. Cada exemplar nasce com valores dentro da faixa; o domado segue essa mesma faixa.
       </CabecalhoPagina>
       <div className="linha" style={{ marginBottom: 12 }}>
         <Busca valor={busca} mudar={setBusca} rotulo="Buscar criatura ou região" />
@@ -58,10 +59,9 @@ export default function BestiarioPage() {
                     {c.montaria && <span className="selo selo-comunidade">Montaria</span>}
                   </div>
                   <div className="stats">
-                    <div className="stat"><b>{c.vida ?? '—'}</b><small>Vida</small></div>
+                    <div className="stat"><b>{faixa(c.vida_min, c.vida_max ?? c.vida)}</b><small>Vida</small></div>
                     <div className="stat"><b>{c.dmin ?? '?'}–{c.dmax ?? '?'}</b><small>Dano</small></div>
                     <div className="stat"><b>{c.armadura ?? 0}</b><small>Armadura</small></div>
-                    <div className="stat"><b>{c.str ?? '—'}/{c.dex ?? '—'}/{c.int ?? '—'}</b><small>F/D/I</small></div>
                   </div>
                 </div>
               </div>
@@ -70,6 +70,10 @@ export default function BestiarioPage() {
                 <div style={{ marginTop: 10, fontSize: 16 }}>
                   {c.res && <div className="stats">{c.res.map((v, i) => <div key={i} className="stat"><b>{v}%</b><small>{RES[i]}</small></div>)}</div>}
                   <ul className="resumo-lista" style={{ marginTop: 10 }}>
+                    <li><span>Força</span><span>{faixa(c.str_min, c.str)}</span></li>
+                    <li><span>Destreza</span><span>{faixa(c.dex_min, c.dex)}</span></li>
+                    <li><span>Inteligência</span><span>{faixa(c.int_min, c.int)}</span></li>
+                    {c.vida_gelo_max != null && <li><span>Vida selvagem no gelo</span><span>{faixa(c.vida_gelo_min, c.vida_gelo_max)}</span></li>}
                     {!!c.onde?.length && <li><span>Onde vive</span><span>{c.onde.join(', ')}</span></li>}
                     {c.comida && <li><span>Come</span><span>{c.comida}</span></li>}
                     {(c.carne || c.couro) ? <li><span>Rende</span><span>{c.carne ? `${c.carne} carne` : ''}{c.carne && c.couro ? ', ' : ''}{c.couro ? `${c.couro} couro (${c.tipocouro})` : ''}</span></li> : null}
