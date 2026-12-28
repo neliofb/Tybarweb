@@ -51,6 +51,7 @@ export default function Layout() {
             ]} />
             {s.logado && <Submenu rotulo="Comunidade" itens={[
               { to: '/guerra', nome: 'Guerra', desc: 'Tabuleiro e decretos' },
+              { to: '/guerra/familia', nome: 'Sua família na guerra', desc: 'Cargos, barracas, tropa e recursos' },
               { to: '/faccoes-em-jogo', nome: 'Facções em jogo', desc: 'Quem está em cada lado' },
               { to: '/escrever-livro', nome: 'Escrever livro', desc: 'Vai para a biblioteca do jogo' },
               { to: '/denunciar', nome: 'Denunciar', desc: 'Avise a staff' },

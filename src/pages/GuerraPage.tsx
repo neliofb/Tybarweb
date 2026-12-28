@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { useTitulo } from '../components/ui'
 import './guerra.css'
@@ -10,13 +11,13 @@ import { useSessao } from '../auth'
 type Hex = { id: number; q: number; r: number; x: number; y: number; terreno: string; vizinhos: number[]; regiao: string | null; lugar?: string; tipo?: string; casa?: string }
 type Regiao = { nome: string; tipo: string; casa: string; x: number; y: number; hex: number }
 type Alc = { id: number; escalar: boolean }
-type MinhaHoste = { senhor: number; familia: string; personagem: string; territorio: number; homens: number; lider: number; voto?: number; ordens: { tipo: string; alvo: number }[]; alcance1: Alc[]; alcance2: Alc[]; origem2: number }
+type MinhaHoste = { senhor: number; familia: string; personagem: string; cargo?: string; territorio: number; homens: number; lider: number; voto?: number; ordens: { tipo: string; alvo: number }[]; alcance1: Alc[]; alcance2: Alc[]; origem2: number }
 const NOME_ORDEM: Record<string, string> = { Nenhuma: 'sem ordem', Marchar: 'marchar', Atacar: 'atacar', Guarnecer: 'guarnecer', Sitiar: 'sitiar', Forragear: 'forragear', Intrigar: 'intrigar' }
 type HexMapa = { raio: number; largura: number; altura: number; regioes: Regiao[]; hexes: Hex[] }
 type Territorio = { id: number; nome: string; tipo: string; x: number; y: number; dono: string; casa: string; lorde: number; fortificacao: number; cerco: number }
 type Lado = { lado: string; cofre: string; espiado?: { banco: number; homens: number; madeira: number; ferro: number; algodao: number; comida: number; reagentes: number } }
 type Hoste = { senhor: number; nomeSenhor: string; familia: string; casa: string; homens: number; tropa?: string; moral: number; prestigio: number; territorio: number; comitiva: number; lider?: number; encontro?: number }
-type Estado = { ciclo: number; proximo: string; casas: { nome: string; poder: number }[]; territorios: Territorio[]; hostes: Hoste[]; decreto: { pergunta: string; aberto: boolean; resultado: string; votaram?: number; grande?: boolean; opcoes: { texto: string; votos: number }[] } }
+type Estado = { ranking?: { familia: string; senhor: string; casa: string; pontos: number; prestigio: number; guerra: number; dominio: number; acampamento: number; tropa: number }[]; ciclo: number; proximo: string; casas: { nome: string; poder: number }[]; territorios: Territorio[]; hostes: Hoste[]; decreto: { pergunta: string; aberto: boolean; resultado: string; votaram?: number; grande?: boolean; opcoes: { texto: string; votos: number }[] } }
 type Ciclo = { ciclo: number; data: string; cronica: string[] }
 
 const CORES: Record<string, string> = {
@@ -52,7 +53,7 @@ export default function GuerraPage() {
   const [erro, setErro] = useState(false)
   const [sel, setSel] = useState<number>()
   const [grade, setGrade] = useState(true)
-  const [aba, setAba] = useState<'casas' | 'decreto' | 'cronica' | 'ordens' | 'espioes' | 'staff'>('casas')
+  const [aba, setAba] = useState<'casas' | 'ranking' | 'decreto' | 'cronica' | 'ordens' | 'espioes' | 'staff'>('casas')
   const sessao = useSessao()
   const [minhas, setMinhas] = useState<MinhaHoste[]>([])
   const [modo, setModo] = useState<{ senhor: number; slot: number; tipo: 'Marchar' | 'Atacar' }>()
@@ -90,7 +91,7 @@ export default function GuerraPage() {
       .then(r => { setMinhas(r.data?.hostes ?? []); setMsgVoto('Voto registrado. Dá para mudar até a rodada do ciclo.') })
       .catch(e => setMsgVoto(e.response?.data?.error || 'O voto não chegou.'))
   }
-  const senhores = minhas.filter(m => !m.lider)
+  const senhores = minhas.filter(m => !m.lider && (m.cargo ?? 'Senhor') === 'Senhor')
   // popup do decreto sobre o mapa: para todos enquanto a votação está aberta; fechou, só volta num decreto novo
   const chavePopup = 'gr-decreto-visto:' + (estado?.decreto.pergunta ?? '')
   const jaViu = typeof sessionStorage !== 'undefined' && sessionStorage.getItem(chavePopup) === '1'
@@ -291,6 +292,7 @@ export default function GuerraPage() {
         <aside className="gr-lado">
           <nav className="gr-abas">
             <button className={aba === 'casas' ? 'on' : ''} onClick={() => setAba('casas')}>Casas</button>
+            <button className={aba === 'ranking' ? 'on' : ''} onClick={() => setAba('ranking')}>Ranking</button>
             <button className={aba === 'decreto' ? 'on' : ''} onClick={() => setAba('decreto')}>Decreto</button>
             <button className={aba === 'cronica' ? 'on' : ''} onClick={() => setAba('cronica')}>Crônica</button>
             {logado && <button className={aba === 'espioes' ? 'on' : ''} onClick={() => setAba('espioes')}>Espiões</button>}
@@ -317,6 +319,7 @@ export default function GuerraPage() {
                 })}
               </div>
             ))}
+            <Link className="gr-aba-link" to="/guerra/familia">Gerir a família: cargos, barracas e tropa</Link>
             {msgOrdem && <p className="gr-msg">{msgOrdem}</p>}
             <small>Só você vê as suas ordens. Marchar para um território ocupado gera encontro (unir ou disputar); só Atacar gera batalha. A ordem 2 parte de onde a ordem 1 deixar a hoste.</small>
           </div>}
@@ -339,6 +342,17 @@ export default function GuerraPage() {
                 <span style={{ background: cor(o.casa) }} />{o.lider ? '↳ ' : ''}{o.senhor < 0 ? o.familia : o.nomeSenhor}<em>{forca(o)}</em>
               </button>
             ))}
+          </div>}
+
+          {aba === 'ranking' && <div className="gr-ranking">
+            {(estado?.ranking ?? []).length === 0 && <p className="gr-vazio">Nenhum estandarte erguido ainda.</p>}
+            {(estado?.ranking ?? []).map((r, i) => (
+              <div key={r.familia} className="gr-hc" style={{ borderColor: cor(r.casa) }}>
+                <b>{i + 1}º {r.familia}</b><em>{r.pontos}</em>
+                <small>{r.senhor} · Casa {r.casa}<br />prestígio {r.prestigio} · guerra {r.guerra} · domínio {r.dominio} · acampamento {r.acampamento} · tropa {r.tropa}</small>
+              </div>
+            ))}
+            <small>Batalhas, territórios, barracas e o serviço no acampamento contam pontos. O primeiro de cada Casa pode governar a cidade dela.</small>
           </div>}
 
           {aba === 'espioes' && <div className="gr-espioes">

@@ -21,6 +21,7 @@ const FaccoesLorePage = lazy(() => import('./pages/FaccoesLorePage'))
 const FaccaoPage = lazy(() => import('./pages/FaccaoPage'))
 const LoreSituacaoPage = lazy(() => import('./pages/LoreSituacaoPage'))
 const WarPage = lazy(() => import('./pages/GuerraPage'))
+const FamiliaPage = lazy(() => import('./pages/FamiliaPage'))
 const DungeonsStaffPage = lazy(() => import('./pages/staff/DungeonsStaffPage'))
 const StaffHomePage = lazy(() => import('./pages/staff/StaffHomePage'))
 const PedidosPage = lazy(() => import('./pages/staff/PedidosPage'))
@@ -75,6 +76,7 @@ export default function App() {
             <Route path="painel" element={<SoLogado><Antiga><DashboardPage /></Antiga></SoLogado>} />
             <Route path="faccoes-em-jogo" element={<SoLogado><Antiga><FactionsPage /></Antiga></SoLogado>} />
             <Route path="guerra" element={<WarPage />} />
+            <Route path="guerra/familia" element={<SoLogado><FamiliaPage /></SoLogado>} />
             <Route path="bestiario" element={<SoStaff><BestiarioPage /></SoStaff>} />
             <Route path="oficios" element={<SoLogado><OficiosPage /></SoLogado>} />
             <Route path="talentos" element={<TalentosPage />} />

@@ -1,0 +1,33 @@
+/* Gestão da família (/guerra/familia); as cores vêm de .gr em guerra.css */
+.fam { max-width: 1180px; line-height: 1.5; }
+.fam h1, .fam h2, .fam h3 { font-family: 'Cinzel', Georgia, serif; color: var(--ouro); margin: 0; }
+.fam h1 { font-size: clamp(26px, 3.4vw, 42px); }
+.fam h2 { font-size: 20px; margin-bottom: 10px; } .fam h2 small { font-size: 14px; color: #b9a684; }
+.fam p { margin: 0 0 10px; } .fam small { color: #b9a684; }
+.fam section { padding: 22px 0; border-top: 1px solid #d8b46a33; min-width: 0; }
+.fam-topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; padding: 10px 0 18px; }
+.fam-topo p { margin: 4px 0 0; }
+.fam-pos { display: flex; flex-direction: column; text-align: right; } .fam-pos b { font: 700 40px/1 'Cinzel', Georgia, serif; color: var(--ouro); }
+.fam-duas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; }
+.fam-troca { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.fam-b, .fam-troca button, .fam-volta { font: inherit; font-size: 14px; display: inline-block; padding: 8px 14px; border: 1px solid #8a6d3b; border-radius: 6px; background: #2a1d0e; color: #f3e5c3; cursor: pointer; text-decoration: none; }
+.fam-b:hover:not(:disabled), .fam-volta:hover, .fam-troca button.on { background: #8a6d3b; color: #fff; }
+.fam-b:disabled { opacity: .5; cursor: default; }
+.fam-b.certeza { background: #7a2a1c; border-color: #ff9a7c; color: #fff; }
+.fam :is(button, a, input, select):focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
+.fam-msg { padding: 10px 14px; border-radius: 6px; background: #16301a; color: #c9f5c2; } .fam-msg.ruim { background: #3a1410; color: #ffd0c4; }
+.fam-dados { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0 0 12px; } .fam-dados dt { color: #b9a684; } .fam-dados dd { margin: 0; }
+.fam-falta { color: #ff9a7c; } .fam-paga { color: #b9ffb0; }
+.fam-linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.fam input, .fam select { font: inherit; padding: 7px 9px; border: 1px solid #8a6d3b; border-radius: 6px; background: #120d08; color: var(--tinta); } .fam input { width: 110px; }
+.fam-pts, .fam-gente, .fam-estoque { list-style: none; margin: 0 0 18px; padding: 0; }
+.fam-pts li { display: grid; grid-template-columns: 1fr auto; padding: 6px 0; border-bottom: 1px solid #ffffff12; } .fam-pts em { font-style: normal; color: var(--ouro); font-weight: 700; } .fam-pts small { grid-column: 1 / -1; }
+.fam-ajuda { display: flex; flex-wrap: wrap; gap: 4px 22px; color: #b9a684; font-size: 14px; } .fam-ajuda b { color: var(--tinta); }
+.fam-gente li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #ffffff12; } .fam-gente span { flex: 1 1 180px; } .fam-gente em { font-style: normal; color: var(--ouro); }
+.fam-gente i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 9px; background: #5a4a35; } .fam-gente i.on { background: #7ee06a; }
+.fam-barracas { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 26px 22px; }
+.fam-barracas article { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.fam-barracas img { width: 100%; height: 180px; object-fit: contain; filter: grayscale(.8); opacity: .75; } .fam-barracas .tem img { filter: none; opacity: 1; }
+.fam-barracas h3 { font-size: 16px; } .fam-barracas p { margin: 0; font-size: 14px; } .fam-barracas em { font-style: normal; color: #b9ffb0; } .fam-barracas .falta { color: #ff9a7c; }
+.fam-estoque { display: flex; flex-wrap: wrap; gap: 8px 30px; } .fam-estoque b { color: var(--ouro); margin-right: 7px; }
+@media (max-width: 760px) { .fam-duas { grid-template-columns: 1fr; } .fam-pos { text-align: left; } .fam-b, .fam-troca button { min-height: 42px; } }

@@ -185,3 +185,10 @@
 .dec-tipo button.on { opacity: 1; font-weight: 700; }
 .dec-tipo button.on.prata { border-color: #9fa6ad; }
 .dec-tipo button.on.ouro { border-color: #d4a73a; }
+
+/* ranking das famílias */
+.gr-ranking .gr-hc { display: grid; grid-template-columns: 1fr auto; }
+.gr-ranking .gr-hc em { font-style: normal; font-weight: 700; color: var(--ouro); }
+.gr-ranking .gr-hc small { grid-column: 1 / -1; }
+.gr-ranking > small { display: block; margin-top: 12px; }
+.gr-abas { flex-wrap: wrap; }
