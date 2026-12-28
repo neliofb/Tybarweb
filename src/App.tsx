@@ -75,7 +75,7 @@ export default function App() {
             <Route path="painel" element={<SoLogado><Antiga><DashboardPage /></Antiga></SoLogado>} />
             <Route path="faccoes-em-jogo" element={<SoLogado><Antiga><FactionsPage /></Antiga></SoLogado>} />
             <Route path="guerra" element={<WarPage />} />
-            <Route path="bestiario" element={<SoLogado><BestiarioPage /></SoLogado>} />
+            <Route path="bestiario" element={<SoStaff><BestiarioPage /></SoStaff>} />
             <Route path="oficios" element={<SoLogado><OficiosPage /></SoLogado>} />
             <Route path="talentos" element={<TalentosPage />} />
             <Route path="staff/talentos" element={<SoStaff><TalentosPage staff /></SoStaff>} />

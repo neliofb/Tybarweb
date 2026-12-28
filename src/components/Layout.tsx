@@ -39,7 +39,6 @@ export default function Layout() {
               { to: '/codice', nome: 'Códice', desc: 'O manual do jogo' },
               { to: '/features', nome: 'Features', desc: 'O que o Tybar tem de novo' },
               { to: '/faccoes', nome: 'Facções', desc: 'Povos e história' },
-              ...(s.logado ? [{ to: '/bestiario', nome: 'Bestiário', desc: 'Criaturas do mundo' }] : []),
             ]} />
             <Submenu rotulo="Personagem" itens={[
               { to: '/simulador', nome: 'Simulador', desc: 'Monte a ficha antes de jogar' },
@@ -58,6 +57,7 @@ export default function Layout() {
             ]} />}
             {s.staff && <Submenu rotulo="Staff" destaque itens={[
               { to: '/staff', nome: 'Painel da staff', desc: 'Todas as ferramentas' },
+              { to: '/bestiario', nome: 'Bestiário', desc: 'Criaturas do mundo (oculto dos jogadores)' },
               { to: '/staff/catalogo-custom', nome: 'Itens e animações', desc: 'Catálogo de arte' },
               { href: '/staff/ia/', nome: 'IA do Tybar', desc: 'Perguntas sobre o shard', aoClicar: abrirIA },
             ]} />}
