@@ -61,6 +61,7 @@ export default function GuerraPage() {
   const [lados, setLados] = useState<Lado[]>([])
   const [logado, setLogado] = useState(false)
   const [precoEspiao, setPrecoEspiao] = useState(300)
+  const [podeEspiar, setPodeEspiar] = useState(false)
   const [msgEspiao, setMsgEspiao] = useState<string>()
   const [cronica, setCronica] = useState<Ciclo>()
   const [vista, setVista] = useState({ x: 0, y: 0, z: 1 })
@@ -73,7 +74,7 @@ export default function GuerraPage() {
     if (localStorage.getItem('token')) api.get('/api/guerra/minha').then(r => {
       const hs: MinhaHoste[] = r.data?.hostes ?? []
       setMinhas(hs); if (hs.length) setAba('ordens')
-      setLados(r.data?.lados ?? []); setPrecoEspiao(r.data?.precoEspiao ?? 300); setLogado(true)
+      setLados(r.data?.lados ?? []); setPrecoEspiao(r.data?.precoEspiao ?? 300); setPodeEspiar(r.data?.podeEspiar !== false); setLogado(true)
     }).catch(() => {})
   }, [])
 
@@ -356,12 +357,12 @@ export default function GuerraPage() {
           </div>}
 
           {aba === 'espioes' && <div className="gr-espioes">
-            <small>Tesouros e tropas são segredo. De fora se vê só o volume do cofre; um espião ({precoEspiao} cobre) traz os números até a próxima rodada.</small>
+            <small>Tesouros e tropas são segredo. De fora se vê só o volume do cofre; um espião ({precoEspiao} cobre) traz os números até a próxima rodada.{!podeEspiar && ' Só quem lidera uma hoste ou está na comitiva de uma contrata espiões.'}</small>
             {lados.map(l => (
               <div key={l.lado} className="gr-hc">
                 <b>{l.lado}</b> <small>cofre {l.cofre}</small>
                 {l.espiado ? <div>Banco {l.espiado.banco.toLocaleString('pt-BR')} cobre · {l.espiado.homens.toLocaleString('pt-BR')} homens<br />Lenha {l.espiado.madeira} · Ferro {l.espiado.ferro} · Algodão {l.espiado.algodao} · Comida {l.espiado.comida} · Reagentes {l.espiado.reagentes}</div>
-                  : <div><button onClick={() => espionar(l.lado)}>Espionar</button></div>}
+                  : podeEspiar && <div><button onClick={() => espionar(l.lado)}>Espionar</button></div>}
               </div>
             ))}
             {msgEspiao && <p className="gr-msg">{msgEspiao}</p>}
