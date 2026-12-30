@@ -57,7 +57,7 @@ function Caixa({ campo, valor, onChange, d, eu }: { campo: Campo; valor: string;
     case 'lado': return sel([['Rothenien', 'Rothenien (Selvana)'], ['Khumarin', 'Khumarin (Kael)'], ...par(d.casas.filter(c => c !== 'Rothenien' && c !== 'Khumarin'))])
     case 'quem': return sel([...QUEM_FIXO, ...par(d.casas), ...par(d.lados.filter(l => !d.casas.includes(l)))])
     case 'tesouro': case 'faccao': return sel(par(campo === 'faccao' ? d.lados.filter(l => !d.casas.includes(l) && l !== 'Zharkia' && l !== 'Aghaja') : d.lados))
-    case 'recurso': return sel([['madeira', 'lenha'], ['ferro', 'ferro'], ['algodao', 'algodão'], ['comida', 'comida'], ['reagentes', 'reagentes']])
+    case 'recurso': return sel([['madeira', 'madeira'], ['ferro', 'metal'], ['algodao', 'tecido'], ['comida', 'comida'], ['reagentes', 'reagentes']])
     case 'territorio': return sel(d.territorios.map(t => [String(t.id), t.nome] as [string, string]))
     case 'capital': return sel([['Zharkia', 'Zharkia'], ['Aghaja', 'Aghaja'], ['nenhuma', 'ninguém (cidade livre)']])
     case 'decreto': return sel(d.decretos.filter(x => x.id !== eu).map(x => [x.id, x.pergunta || '(sem pergunta)'] as [string, string]))

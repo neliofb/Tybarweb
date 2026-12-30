@@ -12,7 +12,7 @@ type Pessoa = { id: number; nome: string; cargo: string; nomeCargo: string; onli
 export type Familia = {
   senhor: number; familia: string; casa: string; nomeSenhor: string; senhora: boolean; personagem: string; cargo: string; nomeCargo: string
   lugar: string; uniao: string; encontro: boolean; homens: number; feridos: number; moral: number; equipamento: number
-  soldo: number; suprimento: number; tesouro: number; ordens: string[]
+  soldo: number; falta?: number; valorMaterial?: number; suprimento: number; tesouro: number; ordens: string[]
   pode: { cargos: boolean; recrutar: boolean; construir: boolean; ordenar: boolean }
   recruta250: number; recruta1000: number; material: number[]; barracas: Barraca[]; gente: Pessoa[]; maxGente: number
   estoque: { nome: string; n: number }[]; muralha: { nivel: number; max: number; cidadela: boolean; madeira: number; ferro: number }
@@ -24,7 +24,7 @@ const CARGOS = [
   { id: 'Braco', nome: 'Braço', faz: 'ergue barracas' },
   { id: 'Aliado', nome: 'Aliado', faz: 'entrega, paga e trabalha no acampamento' },
 ]
-const MATERIAIS = ['lenha', 'ferro', 'algodão']
+const MATERIAIS = ['madeira', 'metal', 'tecido']
 const n = (v: number) => v.toLocaleString('pt-BR')
 /** Cobre em ouro, prata e cobre, como no jogo (100 de cobre = 1 de ouro, 10 = 1 de prata). */
 const moeda = (c: number) => {
@@ -67,7 +67,7 @@ export default function FamiliaPage() {
     <Link className="fam-volta" to="/guerra">Ver o tabuleiro</Link>
   </div>
 
-  const falta = Math.max(0, f.soldo - f.suprimento - f.tesouro)
+  const falta = f.falta ?? Math.max(0, f.soldo - f.suprimento - f.tesouro)
   const pts: [string, number, string][] = [
     ['Prestígio', f.pontos.prestigio, 'o nome da família: entregas, ordens e vitórias'],
     ['Guerra', f.pontos.guerra, 'batalhas, cidadelas tomadas e defesas'],
@@ -97,15 +97,15 @@ export default function FamiliaPage() {
             <dt>Tropa</dt><dd>{n(f.homens)} homens{f.feridos > 0 ? `, ${n(f.feridos)} nos leitos` : ''}</dd>
             <dt>Moral</dt><dd>{f.moral} de 100</dd>
             <dt>Armas</dt><dd>{n(f.equipamento)}</dd>
-            <dt>Tesouro</dt><dd>{moeda(f.tesouro)}</dd>
-            <dt>Suprimento</dt><dd>vale {moeda(f.suprimento)}</dd>
-            <dt>Soldo do ciclo</dt><dd>{f.soldo ? moeda(f.soldo) : 'de graça, na cidade'}</dd>
+            <dt>Moedas no cofre</dt><dd>{moeda(f.tesouro)}</dd>
+            <dt>Mantimentos</dt><dd>{n(f.suprimento)}</dd>
+            <dt>Taxa de suprimentos</dt><dd>{f.soldo ? moeda(f.soldo) : 'de graça, perto da cidade'}</dd>
           </dl>
-          {f.soldo > 0 && <p className={falta ? 'fam-falta' : 'fam-paga'}>{falta ? `Faltam ${moeda(falta)}. Sem isso, um quinto da tropa deserta.` : 'A tropa está paga.'}</p>}
+          {f.soldo > 0 && <p className={falta ? 'fam-falta' : 'fam-paga'}>{falta ? `Faltam ${moeda(falta)}. Sem isso, um quinto da tropa deserta.` : 'A tropa está sustentada.'}</p>}
+          <small>A taxa sustenta os soldados longe da cidade, a cada ciclo. Paga-se em moedas, em suprimentos ou um pouco de cada. O que sobra fica guardado.</small>
           <div className="fam-linha">
             <label>Cobre <input type="number" inputMode="numeric" min={1} value={valor} onChange={e => { setValor(e.target.value); setCerteza(undefined) }} /></label>
-            <Confirma id="soldo" texto="Pagar soldo" pergunta="Confirmar?" desligado={!(+valor > 0)} fazer={() => agir({ senhor: f.senhor, acao: 'soldo', valor: Math.floor(+valor) }, `Você pagou ${moeda(Math.floor(+valor))} de soldo.`)} />
-            <Confirma id="doar" texto={'Doar à Casa'} pergunta="Confirmar?" desligado={!(+valor > 0)} fazer={() => agir({ senhor: f.senhor, acao: 'doar', valor: Math.floor(+valor) }, 'Doação registrada no banco da Casa.')} />
+            <Confirma id="soldo" texto="Guardar no cofre" pergunta="Confirmar?" desligado={!(+valor > 0)} fazer={() => agir({ senhor: f.senhor, acao: 'soldo', valor: Math.floor(+valor) }, `${moeda(Math.floor(+valor))} guardados no cofre da família.`)} />
           </div>
           {f.pode.recrutar && <div className="fam-linha">
             <Confirma id="r250" texto={`Recrutar 250 (${moeda(f.recruta250)})`} pergunta="Confirmar o recrutamento?" fazer={() => agir({ senhor: f.senhor, acao: 'recrutar', valor: 250 }, 'Mais 250 homens na hoste.')} />
@@ -142,7 +142,7 @@ export default function FamiliaPage() {
 
       <section>
         <h2>Barracas</h2>
-        <p>Material juntado: {f.material.map((m, i) => `${n(m)} de ${MATERIAIS[i]}`).join(', ')}. Entregue mais ao intendente, no jogo. O dinheiro sai do tesouro da hoste e o que faltar, de quem manda erguer.</p>
+        <p>Material juntado: {f.material.map((m, i) => `${n(m)} de ${MATERIAIS[i]}`).join(', ')}. Tábuas, lingotes e panos contam pelo valor de cada um; o intendente mostra a tabela no jogo. O dinheiro sai do cofre da família e o que faltar, de quem manda erguer.</p>
         <div className="fam-barracas">{f.barracas.map(b => {
           const semMaterial = b.material.some((m, i) => f.material[i] < m)
           return <article key={b.chave} className={b.tem ? 'tem' : ''}>
@@ -158,11 +158,12 @@ export default function FamiliaPage() {
       </section>
 
       <section>
-        <h2>Recursos da Casa {f.casa}</h2>
+        <h2>Cofre da família</h2>
+        <p>Tudo o que a família entrega fica aqui e tudo o que ela usa sai daqui. Nada se perde quando a rodada vira.</p>
         <ul className="fam-estoque">{f.estoque.map(e => <li key={e.nome}><b>{n(e.n)}</b>{e.nome}</li>)}</ul>
-        <p>Comida cobre até metade do soldo que faltar. Reagentes com algodão salvam feridos depois da batalha. Lenha e ferro erguem muralhas.</p>
+        <p>Mantimentos pagam a taxa de suprimentos. Madeira, metal e tecido erguem barracas e, se faltar, também pagam a taxa. Reagentes com tecido tratam os feridos. Madeira e metal reforçam a muralha.</p>
         {f.muralha.cidadela && <p>Fortificação de {f.lugar}: {f.muralha.nivel} de {f.muralha.max}.{' '}
-          {f.pode.recrutar && f.muralha.nivel < f.muralha.max && <Confirma id="muralha" texto={`Reforçar (${f.muralha.madeira} de lenha e ${f.muralha.ferro} de ferro)`} pergunta="Usar os recursos da Casa?" fazer={() => agir({ senhor: f.senhor, acao: 'muralha' }, 'A muralha está mais forte.')} />}</p>}
+          {f.pode.recrutar && f.muralha.nivel < f.muralha.max && <Confirma id="muralha" texto={`Reforçar (${f.muralha.madeira} de madeira e ${f.muralha.ferro} de metal)`} pergunta="Usar os recursos do cofre?" fazer={() => agir({ senhor: f.senhor, acao: 'muralha' }, 'A muralha está mais forte.')} />}</p>}
       </section>
     </div>
   )

@@ -361,7 +361,7 @@ export default function GuerraPage() {
             {lados.map(l => (
               <div key={l.lado} className="gr-hc">
                 <b>{l.lado}</b> <small>cofre {l.cofre}</small>
-                {l.espiado ? <div>Banco {l.espiado.banco.toLocaleString('pt-BR')} cobre · {l.espiado.homens.toLocaleString('pt-BR')} homens<br />Lenha {l.espiado.madeira} · Ferro {l.espiado.ferro} · Algodão {l.espiado.algodao} · Comida {l.espiado.comida} · Reagentes {l.espiado.reagentes}</div>
+                {l.espiado ? <div>Banco {l.espiado.banco.toLocaleString('pt-BR')} cobre · {l.espiado.homens.toLocaleString('pt-BR')} homens<br />Madeira {l.espiado.madeira} · Metal {l.espiado.ferro} · Tecido {l.espiado.algodao} · Comida {l.espiado.comida} · Reagentes {l.espiado.reagentes}</div>
                   : podeEspiar && <div><button onClick={() => espionar(l.lado)}>Espionar</button></div>}
               </div>
             ))}
