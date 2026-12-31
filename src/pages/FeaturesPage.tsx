@@ -239,10 +239,24 @@ function TopicoAquilranos() {
   )
 }
 
+function TopicoCombateNaval() {
+  return (
+    <>
+      <video controls preload="metadata" poster="/videos/combate_naval.jpg" style={{ width: '100%', maxWidth: 1000, display: 'block', borderRadius: 6, background: '#000', aspectRatio: '16/9' }}>
+        <source src="/videos/combate_naval.mp4" type="video/mp4" />
+      </video>
+      <p style={{ color: 'var(--texto-2)' }}>Vídeo de 2min05. <a href="/videos/combate_naval.mp4">Baixar o vídeo</a>.</p>
+      <p>Encostar numa criatura do mar ou num navio pirata abre uma <b>batalha por turnos</b>, numa arena recortada do lugar onde você está. Cada <b>classe de navio</b> tem a sua habilidade, e o ângulo decide: os canhões só atiram pelos lados.</p>
+      <p>Dá para lutar com até três navios do mesmo grupo, <b>abordar</b> piratas enfraquecidos e assistir às batalhas dos outros.</p>
+    </>
+  )
+}
+
 const TOPICOS: { id: string; titulo: string; Corpo: () => JSX.Element }[] = [
   { id: 'vocacoes', titulo: 'Vocações e Traços', Corpo: TopicoVocacoes },
   { id: 'aquilranos', titulo: 'Aquilranos: duas classes', Corpo: TopicoAquilranos },
   { id: 'navio', titulo: 'Navio', Corpo: TopicoNavio },
+  { id: 'combate-naval', titulo: 'Combate naval por turnos', Corpo: TopicoCombateNaval },
   { id: 'construcao', titulo: 'Construção (Mansory)', Corpo: TopicoConstrucao },
   { id: 'missoes', titulo: 'Missões para workers', Corpo: TopicoMissoesWorkers },
   { id: 'carroca', titulo: 'Carroça e charrete', Corpo: TopicoCarrocaCharrete },
