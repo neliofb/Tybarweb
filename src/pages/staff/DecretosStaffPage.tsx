@@ -5,7 +5,7 @@ import '../guerra.css'
 
 type Efeito = { tipo: string; a: string; b: string; n: number }
 type Opcao = { texto: string; efeitos: Efeito[] }
-type Decreto = { id: string; pergunta: string; descricao: string; grande?: boolean; opcoes: Opcao[] }
+type Decreto = { id: string; pergunta: string; descricao: string; contexto?: string; grande?: boolean; opcoes: Opcao[] }
 type Dados = {
   decretos: Decreto[]; ativo: string; aberto: boolean; trono: string
   casas: string[]; lados: string[]; recursos: string[]; territorios: { id: number; nome: string }[]
@@ -19,7 +19,7 @@ const MODELOS: Modelo[] = [
   { tipo: 'trono', grupo: 'Trono e lados', botao: 'Alguém senta no trono', frase: 'O trono de Zharkia fica com {a}.', a: 'lado' },
   { tipo: 'lado', grupo: 'Trono e lados', botao: 'Uma cidade escolhe lado', frase: 'A cidade {a} passa a seguir {b}.', a: 'casa', b: 'lado' },
   { tipo: 'lado_todas', grupo: 'Trono e lados', botao: 'Todas as cidades escolhem lado', frase: 'Todas as cidades passam a seguir {a}, menos: {b}.', a: 'lado', b: 'excecoes' },
-  { tipo: 'sortear_lados', grupo: 'Trono e lados', botao: 'O reino racha (cada cidade sorteia)', frase: 'O reino racha entre {a} e {b}. As outras cidades sorteiam o lado na próxima rodada, e os Lordes de cada cidade pesam o sorteio votando no Intendente.', a: 'lado', b: 'lado' },
+  { tipo: 'sortear_lados', grupo: 'Trono e lados', botao: 'O reino racha (cada cidade escolhe lado)', frase: 'O reino racha entre {a} e {b}. As outras cidades juram lado na próxima rodada, pelo voto dos seus Lordes no Intendente; sem voto, seguem Khumarin.', a: 'lado', b: 'lado' },
   { tipo: 'independente', grupo: 'Trono e lados', botao: 'Uma cidade se separa', frase: 'A cidade {a} rompe com a coroa: vira cidade à parte, inimiga das outras, e para de pagar imposto à capital.', a: 'casa' },
   { tipo: 'aliar', grupo: 'Amigos e inimigos', botao: 'Dois lados viram amigos', frase: '{a} e {b} viram aliados (não se atacam e podem juntar tropas).', a: 'quem', b: 'quem' },
   { tipo: 'inimigos', grupo: 'Amigos e inimigos', botao: 'Dois lados viram inimigos', frase: '{a} e {b} viram inimigos (podem se atacar, mesmo sendo da mesma Casa).', a: 'quem', b: 'quem' },
@@ -149,6 +149,7 @@ export default function DecretosStaffPage({ embutido }: { embutido?: boolean } =
             <button className={!dec.grande ? 'on prata' : 'prata'} onClick={() => mudar(x => { x.grande = false })}><img src="/guerra/decreto_prata.png" alt="" />Secundário (prata)</button>
             <button className={dec.grande ? 'on ouro' : 'ouro'} onClick={() => mudar(x => { x.grande = true })}><img src="/guerra/decreto_ouro.png" alt="" />Grande impacto (dourado)</button>
           </div>
+          <label>Texto para quem vota (opcional)<input value={dec.contexto ?? ''} onChange={e => mudar(x => { x.contexto = e.target.value })} /></label>
           <label>Anotação só para a staff (opcional)<input value={dec.descricao} onChange={e => mudar(x => { x.descricao = e.target.value })} /></label>
 
           {dec.opcoes.map((o, oi) => (

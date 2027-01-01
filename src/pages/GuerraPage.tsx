@@ -17,7 +17,7 @@ type HexMapa = { raio: number; largura: number; altura: number; regioes: Regiao[
 type Territorio = { id: number; nome: string; tipo: string; x: number; y: number; dono: string; casa: string; lorde: number; fortificacao: number; cerco: number }
 type Lado = { lado: string; cofre: string; espiado?: { banco: number; homens: number; madeira: number; ferro: number; algodao: number; comida: number; reagentes: number } }
 type Hoste = { senhor: number; nomeSenhor: string; familia: string; casa: string; homens: number; tropa?: string; moral: number; prestigio: number; territorio: number; comitiva: number; lider?: number; encontro?: number }
-type Estado = { ranking?: { familia: string; senhor: string; casa: string; pontos: number; prestigio: number; guerra: number; dominio: number; acampamento: number; tropa: number }[]; ciclo: number; proximo: string; casas: { nome: string; poder: number }[]; territorios: Territorio[]; hostes: Hoste[]; decreto: { pergunta: string; aberto: boolean; resultado: string; votaram?: number; grande?: boolean; opcoes: { texto: string; votos: number }[] } }
+type Estado = { ranking?: { familia: string; senhor: string; casa: string; pontos: number; prestigio: number; guerra: number; dominio: number; acampamento: number; tropa: number }[]; ciclo: number; proximo: string; casas: { nome: string; poder: number }[]; territorios: Territorio[]; hostes: Hoste[]; decreto: { pergunta: string; contexto?: string; aberto: boolean; resultado: string; votaram?: number; grande?: boolean; opcoes: { texto: string; votos: number }[] } }
 type Ciclo = { ciclo: number; data: string; cronica: string[] }
 
 const CORES: Record<string, string> = {
@@ -166,6 +166,7 @@ export default function GuerraPage() {
           <img src={arteDecreto} alt="" />
           <h3>{estado.decreto.grande ? 'Decreto de grande impacto' : 'Decreto aberto'}</h3>
           <p className="gr-perg">{estado.decreto.pergunta}</p>
+          {estado.decreto.contexto && <p>{estado.decreto.contexto}</p>}
           {senhores.length > 0
             ? <p>{faltaVotar ? 'Você ainda não votou.' : 'Seu voto está registrado; dá para mudar até a rodada.'} O voto do Senhor vale 5, e cada pessoa da comitiva soma 1.</p>
             : <p>Os Lordes em guerra votam: no Intendente, no jogo, ou aqui no site. {estado.decreto.votaram ?? 0} já votaram. O resultado sai na rodada do ciclo e muda o tabuleiro.</p>}
@@ -371,6 +372,7 @@ export default function GuerraPage() {
           {aba === 'decreto' && estado && <div className="gr-decreto">
             <img className="gr-selo" src={arteDecreto} alt={estado.decreto.grande ? 'Decreto de grande impacto' : 'Decreto'} />
             <p className="gr-perg">{estado.decreto.pergunta}</p>
+            {estado.decreto.contexto && <p>{estado.decreto.contexto}</p>}
             <Votacao />
             {estado.decreto.opcoes.map(o => (
               <div key={o.texto} className="gr-voto">
