@@ -252,9 +252,48 @@ function TopicoCombateNaval() {
   )
 }
 
+function TopicoMarcha() {
+  return (
+    <>
+      <video controls preload="metadata" poster="/videos/marcha_do_senhor.jpg" style={{ width: '100%', maxWidth: 1000, display: 'block', borderRadius: 6, background: '#000', aspectRatio: '16/9' }}>
+        <source src="/videos/marcha_do_senhor.mp4" type="video/mp4" />
+      </video>
+      <p style={{ color: 'var(--texto-2)' }}>Vídeo de 1min15. <a href="/videos/marcha_do_senhor.mp4">Baixar o vídeo</a>.</p>
+      <p><i>Um Senhor não chega sozinho. Chega com a estrada inteira atrás dele.</i></p>
+      <p>Quando a guerra chama um Senhor de volta à cidade, ninguém o vê sumir do acampamento e surgir na praça. Ele fala com o intendente, e o intendente grita para as barracas: "Formem a escolta!".</p>
+      <p>A lona da Barraca de Viagem se abre. O estandarte vem na frente, na cor da família; atrás, os cavaleiros, os soldados de farda, o cavalo de carga e a carroça de suprimentos, puxada a braço. Cada um toma o seu posto, e a coluna pega a estrada.</p>
+      <p>No portão da cidade, a tropa não se desfaz. Forma em quadrado, em sentido, e espera uma única palavra do seu Senhor.</p>
+
+      <h2>Como a marcha acontece</h2>
+      <ol>
+        <li><b>A barraca.</b> A família precisa ter a <b>Barraca de Viagem</b> erguida no acampamento. É dela que a escolta sai.</li>
+        <li><b>A ordem.</b> Com o intendente ao lado, abra o painel dele e escolha <b>Marchar com a escolta</b>.</li>
+        <li><b>A coluna.</b> Espere a escolta se juntar e siga em frente com ela por vinte passos.</li>
+        <li><b>A estrada.</b> A longa viagem fica para trás, e a coluna surge a vinte passos do portão da cidade, ou do acampamento. O último trecho é a pé, à vista de todos.</li>
+        <li><b>Em sentido.</b> A escolta forma o quadrado e aguarda. Diga <b>"dispensados"</b> perto dela, ou dispense pelo painel do intendente.</li>
+        <li><b>A partida.</b> Dispensada, ela dá meia-volta e vai embora pela estrada, até sumir da vista. No acampamento, recolhe-se à barraca.</li>
+      </ol>
+      <p>Para a viagem de volta, chame a escolta de novo pelo intendente: ela vem pela estrada ao seu encontro.</p>
+
+      <h2>Quem vai junto</h2>
+      <p>O intendente, a comitiva que estiver perto, quem acompanhou o Senhor desde a metade do caminho e os animais que seguem os seus donos.</p>
+
+      <h2>As leis da estrada</h2>
+      <ul>
+        <li>A marcha liga o <b>acampamento</b> da família a <b>Zharkia, Hyvitorn, Khumarin, Zanshirden e Asanien</b>, na ida e na volta. De uma cidade a outra não há marcha.</li>
+        <li>Só o <b>Senhor</b> dá a ordem, e o <b>intendente</b> precisa estar por perto do começo ao fim.</li>
+        <li>Ninguém marcha no meio de uma luta.</li>
+        <li>Acampamento no mar só se alcança de navio.</li>
+        <li>A escolta descansa <b>dez minutos</b> entre uma marcha e outra.</li>
+      </ul>
+    </>
+  )
+}
+
 const TOPICOS: { id: string; titulo: string; Corpo: () => JSX.Element }[] = [
   { id: 'vocacoes', titulo: 'Vocações e Traços', Corpo: TopicoVocacoes },
   { id: 'aquilranos', titulo: 'Aquilranos: duas classes', Corpo: TopicoAquilranos },
+  { id: 'marcha', titulo: 'A Marcha do Senhor', Corpo: TopicoMarcha },
   { id: 'navio', titulo: 'Navio', Corpo: TopicoNavio },
   { id: 'combate-naval', titulo: 'Combate naval por turnos', Corpo: TopicoCombateNaval },
   { id: 'construcao', titulo: 'Construção (Mansory)', Corpo: TopicoConstrucao },

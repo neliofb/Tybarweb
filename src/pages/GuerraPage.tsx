@@ -16,7 +16,7 @@ const NOME_ORDEM: Record<string, string> = { Nenhuma: 'sem ordem', Marchar: 'mar
 type HexMapa = { raio: number; largura: number; altura: number; regioes: Regiao[]; hexes: Hex[] }
 type Territorio = { id: number; nome: string; tipo: string; x: number; y: number; dono: string; casa: string; lorde: number; fortificacao: number; cerco: number }
 type Lado = { lado: string; cofre: string; espiado?: { banco: number; homens: number; madeira: number; ferro: number; algodao: number; comida: number; reagentes: number } }
-type Hoste = { senhor: number; nomeSenhor: string; familia: string; casa: string; homens: number; tropa?: string; moral: number; prestigio: number; territorio: number; comitiva: number; lider?: number; encontro?: number }
+type Hoste = { senhor: number; nomeSenhor: string; familia: string; casa: string; homens: number; tropa?: string; moral: number; prestigio: number; territorio: number; comitiva: number; lider?: number; titulo?: string; encontro?: number }
 type Estado = { ranking?: { familia: string; senhor: string; casa: string; pontos: number; prestigio: number; guerra: number; dominio: number; acampamento: number; tropa: number }[]; ciclo: number; proximo: string; casas: { nome: string; poder: number }[]; territorios: Territorio[]; hostes: Hoste[]; decreto: { pergunta: string; contexto?: string; aberto: boolean; resultado: string; votaram?: number; grande?: boolean; opcoes: { texto: string; votos: number }[] } }
 // Visão da staff (/api/staff/guerra, GameMaster+): números, ordens e taxa de cada família. Só leitura.
 type HosteGM = { senhor: number; familia: string; nomeSenhor: string; casa: string; ia: boolean; territorio: number; origem: number; homens: number; feridos: number; moral: number; prestigio: number; equipamento: number; comitiva: number; lider: number; distancia: number; taxa: number; falta: number; distanciaDepois: number; taxaDepois: number; suprimento: number; tesouro: number; material: number[]; reagentes: number; escalada: number; escaladaAlvo: number; faltam?: number; votou: boolean; ordens: { tipo: string; alvo: number }[]; barracas: string[] }
@@ -341,9 +341,9 @@ export default function GuerraPage() {
               </ul>}
               {(hostesPorHex.get(sel) ?? []).map(o => (
                 <div key={o.senhor} className="gr-hc" style={{ borderColor: cor(o.casa) }}>
-                  <b>{o.nomeSenhor}</b> <small>família {o.familia}</small>
+                  <b>{o.titulo ? `${o.titulo} ` : ''}{o.nomeSenhor}</b> <small>família {o.familia}</small>
                   {o.encontro ? <div className="gr-perigo">Encontro: unir forças ou disputa política</div> : null}
-                  {(estado?.hostes ?? []).filter(s => s.lider === o.senhor).map(s => <div key={s.senhor}>↳ sub-líder: {s.nomeSenhor} ({forca(s)})</div>)}
+                  {(estado?.hostes ?? []).filter(s => s.lider === o.senhor).map(s => <div key={s.senhor}>↳ aliada: família {s.familia}, {s.nomeSenhor} ({forca(s)})</div>)}
                   <div>Tropa: {forca(o)} · prestígio {o.prestigio} · comitiva {o.comitiva}</div>
                 </div>
               ))}
@@ -369,7 +369,7 @@ export default function GuerraPage() {
                 <b>Família {m.familia}</b> <small>{m.personagem} · {m.homens.toLocaleString('pt-BR')} homens</small>
                 <div className="gr-onde" onClick={() => setSel(m.territorio)}>Está em {nomeHex(m.territorio)}</div>
                 {m.subida && <p className="gr-subindo">Subindo para {nomeHex(m.subida.alvo)}: {m.subida.faltam === 1 ? 'falta' : 'faltam'} {nOrdens(m.subida.faltam)}. A tropa e o acampamento só mudam de lugar quando a subida termina. Mande marchar para lá de novo; outro destino perde a subida.</p>}
-                {m.lider ? <p>Sua hoste marcha sob outro estandarte: quem dá as ordens é o líder da união.</p> : [0, 1].map(slot => {
+                {m.lider ? <p>Sua hoste marcha sob outro estandarte: quem dá as ordens é o Barão da aliança.</p> : [0, 1].map(slot => {
                   const o = m.ordens[slot]
                   const alvo = o.alvo ? nomeHex(o.alvo) : ''
                   return <div key={slot} className="gr-ordem">

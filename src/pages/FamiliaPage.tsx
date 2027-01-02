@@ -11,7 +11,7 @@ type Barraca = { chave: string; nome: string; efeito: string; cobre: number; mat
 type Pessoa = { id: number; nome: string; cargo: string; nomeCargo: string; online: boolean }
 export type Familia = {
   senhor: number; familia: string; casa: string; nomeSenhor: string; senhora: boolean; personagem: string; cargo: string; nomeCargo: string
-  lugar: string; uniao: string; encontro: boolean; homens: number; feridos: number; moral: number; equipamento: number
+  lugar: string; uniao: string; barao?: string; aliadas?: string; encontro: boolean; homens: number; feridos: number; moral: number; equipamento: number
   soldo: number; falta?: number; valorMaterial?: number; suprimento: number; tesouro: number; ordens: string[]
   pode: { cargos: boolean; recrutar: boolean; construir: boolean; ordenar: boolean }
   recruta250: number; recruta1000: number; material: number[]; barracas: Barraca[]; gente: Pessoa[]; maxGente: number
@@ -88,6 +88,7 @@ export default function FamiliaPage() {
       {fams.length > 1 && <nav className="fam-troca">{fams.map((x, i) => <button key={x.senhor} className={x === f ? 'on' : ''} onClick={() => { setQual(i); setMsg(undefined); setCerteza(undefined) }}>{x.familia}</button>)}</nav>}
       {msg && <p role="status" className={'fam-msg' + (msg.ok ? '' : ' ruim')}>{msg.texto}</p>}
       {f.encontro && <p className="fam-msg ruim">Outra hoste está no mesmo território. {f.senhora ? 'A Senhora' : 'O Senhor'} precisa decidir no jogo: unir forças ou disputar.</p>}
+      {f.barao && <p className="fam-msg">Aliança: {f.barao}. Famílias aliadas: {f.aliadas}.</p>}
 
       <div className="fam-duas">
         <section>
