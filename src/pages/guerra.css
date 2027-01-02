@@ -192,3 +192,23 @@
 .gr-ranking .gr-hc small { grid-column: 1 / -1; }
 .gr-ranking > small { display: block; margin-top: 12px; }
 .gr-abas { flex-wrap: wrap; }
+
+/* visão da staff */
+.gr-fam { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gr-fam em { font-style: normal; color: var(--ouro); }
+.gr-fam em.gr-perigo { color: #e2574c; }
+.gr-fam small { grid-column: 1 / -1; }
+.gr-gm { margin-top: 8px; border-top: 1px solid #d8b46a33; }
+.gr-gm p { margin: 6px 0; }
+.gr-trajeto line.gr-veio { stroke: #8fc8ff; }
+/* tempo de marcha nos hexágonos */
+.gr-alvo text, .gr-subida text { fill: #fff6dc; font: bold 29px Georgia, serif; text-anchor: middle; paint-order: stroke; stroke: #120b05; stroke-width: 9px; pointer-events: none; }
+.gr-alvo text.dia { font-size: 24px; fill: #ffe09a; }
+.gr-subida line { stroke: #ffb45a; stroke-width: 9; stroke-dasharray: 6 16; stroke-linecap: round; }
+.gr-subida text { font-size: 30px; fill: #ffc680; }
+.gr-subindo { border-left: 3px solid #e89a3c; padding: 6px 10px; background: #e89a3c1a; }
+.gr-ensaio { border: 1px dashed #8fc8ff88; border-radius: 6px; padding: 4px 10px 10px; margin: 8px 0; }
+.gr-ensaio ol { margin: 8px 0; padding-left: 20px; }
+.gr-ensaio li { margin: 4px 0; }
+.gr-btn { padding: 6px 10px; background: #d8b46a22; border: 1px solid #d8b46a88; border-radius: 6px; color: #f0e2c4; cursor: pointer; }
+.gr-btn:hover { background: #d8b46a44; }

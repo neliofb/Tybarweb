@@ -10,14 +10,20 @@ import { useSessao } from '../auth'
 
 type Hex = { id: number; q: number; r: number; x: number; y: number; terreno: string; vizinhos: number[]; regiao: string | null; lugar?: string; tipo?: string; casa?: string }
 type Regiao = { nome: string; tipo: string; casa: string; x: number; y: number; hex: number }
-type Alc = { id: number; escalar: boolean }
-type MinhaHoste = { senhor: number; familia: string; personagem: string; cargo?: string; territorio: number; homens: number; lider: number; voto?: number; ordens: { tipo: string; alvo: number }[]; alcance1: Alc[]; alcance2: Alc[]; origem2: number }
+type Alc = { id: number; escalar: boolean; ordens?: number; chegada?: string }
+type MinhaHoste = { senhor: number; familia: string; personagem: string; cargo?: string; territorio: number; homens: number; lider: number; voto?: number; subida?: { alvo: number; faltam: number } | null; ordens: { tipo: string; alvo: number; ordens?: number }[]; alcance1: Alc[]; alcance2: Alc[]; origem2: number }
 const NOME_ORDEM: Record<string, string> = { Nenhuma: 'sem ordem', Marchar: 'marchar', Atacar: 'atacar', Guarnecer: 'guarnecer', Sitiar: 'sitiar', Forragear: 'forragear', Intrigar: 'intrigar' }
 type HexMapa = { raio: number; largura: number; altura: number; regioes: Regiao[]; hexes: Hex[] }
 type Territorio = { id: number; nome: string; tipo: string; x: number; y: number; dono: string; casa: string; lorde: number; fortificacao: number; cerco: number }
 type Lado = { lado: string; cofre: string; espiado?: { banco: number; homens: number; madeira: number; ferro: number; algodao: number; comida: number; reagentes: number } }
 type Hoste = { senhor: number; nomeSenhor: string; familia: string; casa: string; homens: number; tropa?: string; moral: number; prestigio: number; territorio: number; comitiva: number; lider?: number; encontro?: number }
 type Estado = { ranking?: { familia: string; senhor: string; casa: string; pontos: number; prestigio: number; guerra: number; dominio: number; acampamento: number; tropa: number }[]; ciclo: number; proximo: string; casas: { nome: string; poder: number }[]; territorios: Territorio[]; hostes: Hoste[]; decreto: { pergunta: string; contexto?: string; aberto: boolean; resultado: string; votaram?: number; grande?: boolean; opcoes: { texto: string; votos: number }[] } }
+// Visão da staff (/api/staff/guerra, GameMaster+): números, ordens e taxa de cada família. Só leitura.
+type HosteGM = { senhor: number; familia: string; nomeSenhor: string; casa: string; ia: boolean; territorio: number; origem: number; homens: number; feridos: number; moral: number; prestigio: number; equipamento: number; comitiva: number; lider: number; distancia: number; taxa: number; falta: number; distanciaDepois: number; taxaDepois: number; suprimento: number; tesouro: number; material: number[]; reagentes: number; escalada: number; escaladaAlvo: number; faltam?: number; votou: boolean; ordens: { tipo: string; alvo: number }[]; barracas: string[] }
+type Extrato = { ciclo: number; senhor: number; lugar: string; distancia: number; taxa: number; suprimento: number; tesouro: number; material: number; casa: number; faltou: number; desertores: number }
+const nOrdens = (n: number) => n === 1 ? '1 ordem' : `${n} ordens`
+const diaMes = (d?: string) => d ? new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' }) : ''
+const moedas = (c: number) => { const o = Math.floor(c / 100), p = Math.floor((c % 100) / 10), k = c % 10; return [o && `${o} ouro`, p && `${p} prata`, k && `${k} cobre`].filter(Boolean).join(', ') || 'nada' }
 type Ciclo = { ciclo: number; data: string; cronica: string[] }
 
 const CORES: Record<string, string> = {
@@ -64,6 +70,29 @@ export default function GuerraPage() {
   const [podeEspiar, setPodeEspiar] = useState(false)
   const [msgEspiao, setMsgEspiao] = useState<string>()
   const [cronica, setCronica] = useState<Ciclo>()
+  const [gm, setGm] = useState<{ hostes: HosteGM[]; extrato: Extrato[] }>()
+  const [erroGm, setErroGm] = useState<string>()
+  const [famGm, setFamGm] = useState<number>()
+  // Ensaio da staff: ordens de mentira numa cópia da hoste (/api/staff/guerra/ensaio). Nada é gravado.
+  const [ensaio, setEnsaio] = useState<{ hoste: MinhaHoste; passos: string[]; fim: number; erro?: string | null }>()
+  const ensaiar = (senhor: number, ordens: { tipo: string; alvo: number }[]) => {
+    const [a, b] = [ordens[0] ?? { tipo: 'Nenhuma', alvo: 0 }, ordens[1] ?? { tipo: 'Nenhuma', alvo: 0 }]
+    api.get(`/api/staff/guerra/ensaio?senhor=${senhor}&tipo1=${a.tipo}&alvo1=${a.alvo}&tipo2=${b.tipo}&alvo2=${b.alvo}`)
+      .then(r => { setEnsaio(r.data); setModo(undefined); setErroGm(undefined) })
+      .catch(e => setErroGm(e.response?.data?.error || 'O ensaio falhou.'))
+  }
+  const fecharEnsaio = () => { setEnsaio(undefined); setModo(undefined) }
+  const ordenarEnsaio = (slot: number, tipo: string, alvo: number) => {
+    if (!ensaio) return
+    const o = ensaio.hoste.ordens.map(x => ({ tipo: x.tipo, alvo: x.alvo }))
+    o[slot] = { tipo, alvo }
+    if (slot === 0) o[1] = { tipo: 'Nenhuma', alvo: 0 }   // como no jogo: a 2ª depende de onde a 1ª deixa a tropa
+    ensaiar(ensaio.hoste.senhor, o)
+  }
+  const abrirStaff = () => {
+    setAba('staff'); setErroGm(undefined)
+    api.get('/api/staff/guerra').then(r => setGm(r.data)).catch(e => setErroGm(e.response?.data?.error || 'Não consegui ler os dados da staff.'))
+  }
   const [vista, setVista] = useState({ x: 0, y: 0, z: 1 })
   const arrasto = useRef<{ x: number; y: number; vx: number; vy: number }>()
   const caixa = useRef<HTMLDivElement>(null)
@@ -76,6 +105,15 @@ export default function GuerraPage() {
       setMinhas(hs); if (hs.length) setAba('ordens')
       setLados(r.data?.lados ?? []); setPrecoEspiao(r.data?.precoEspiao ?? 300); setPodeEspiar(r.data?.podeEspiar !== false); setLogado(true)
     }).catch(() => {})
+    // página aberta durante a rodada mostrava o caminho velho: relê sozinha a cada minuto e ao voltar para a aba
+    const reler = () => {
+      if (document.hidden) return
+      api.get('/api/guerra/estado').then(r => r.data?.decreto && setEstado(r.data)).catch(() => {})
+      if (localStorage.getItem('token')) api.get('/api/guerra/minha').then(r => setMinhas(r.data?.hostes ?? [])).catch(() => {})
+    }
+    const relogio = setInterval(reler, 60000)
+    document.addEventListener('visibilitychange', reler)
+    return () => { clearInterval(relogio); document.removeEventListener('visibilitychange', reler) }
   }, [])
 
   const espionar = (lado: string) => {
@@ -110,18 +148,22 @@ export default function GuerraPage() {
   </div> : null
   const forca = (o: Hoste) => o.homens >= 0 ? (o.homens / 1000).toFixed(1) + 'k' : (o.tropa ?? '?')
   const darOrdem = (senhor: number, slot: number, tipo: string, alvo: number) => {
+    if (ensaio) { ordenarEnsaio(slot, tipo, alvo); return }
     setMsgOrdem(undefined)
     api.post('/api/guerra/ordem', { senhor, slot, tipo, alvo })
-      .then(r => { setMinhas(r.data?.hostes ?? []); setModo(undefined); setMsgOrdem('Ordem registrada. Ela vale na próxima rodada.') })
+      .then(r => { setMinhas(r.data?.hostes ?? []); setModo(undefined); 
+        const o = (r.data?.hostes as MinhaHoste[] ?? []).find(h => h.senhor === senhor)?.ordens[slot]
+        setMsgOrdem((o?.ordens ?? 1) > 1 ? `Ordem registrada. A subida leva ${nOrdens(o!.ordens!)}, contando esta: repita o destino nas próximas ordens.` : 'Ordem registrada. Ela vale na próxima rodada.') })
       .catch(e => setMsgOrdem(e.response?.data?.error || e.response?.data?.erro || 'O mensageiro não chegou ao acampamento.'))
   }
-  const hosteModo = modo ? minhas.find(m => m.senhor === modo.senhor) : undefined
+  const hosteModo = modo ? ensaio ? ensaio.hoste : minhas.find(m => m.senhor === modo.senhor) : undefined
   const alcModo = hosteModo ? (modo!.slot === 0 ? hosteModo.alcance1 : hosteModo.alcance2) : []
   useEffect(() => {
     if (!estado || estado.ciclo < 1) return
     api.get(`/api/guerra/ciclo/${estado.ciclo}`).then(r => r.data?.cronica && setCronica(r.data)).catch(() => {})
   }, [estado])
 
+  const noMapa = ensaio ? [ensaio.hoste] : minhas
   const contagem = useContagem(estado?.proximo)
   const terrPorId = useMemo(() => new Map((estado?.territorios ?? []).map(t => [t.id, t])), [estado])
   const hexPorId = useMemo(() => new Map((mapa?.hexes ?? []).map(h => [h.id, h])), [mapa])
@@ -246,7 +288,7 @@ export default function GuerraPage() {
                     </g>
                   ))
                 })}
-                {minhas.filter(m => !m.lider).map(m => {
+                {noMapa.filter(m => !m.lider).map(m => {
                   const pts = [m.territorio, ...m.ordens.filter(o => o.tipo === 'Marchar' || o.tipo === 'Atacar').map(o => o.alvo)]
                     .map(id => hexPorId.get(id)).filter(Boolean) as Hex[]
                   return pts.length > 1 && <g key={'t' + m.senhor} className="gr-trajeto">
@@ -255,15 +297,33 @@ export default function GuerraPage() {
                       <circle cx={b.x} cy={b.y} r="26" /><text x={b.x} y={b.y + 9}>{i + 1}</text></g> })}
                   </g>
                 })}
-                {modo && alcModo.map(a => { const h = hexPorId.get(a.id); return h &&
-                  <polygon key={'a' + a.id} points={hexPts(h.x, h.y, mapa.raio - 4)} className={`gr-alc ${a.escalar ? 'escalar' : ''}`}
+                {aba === 'staff' && !ensaio && gm?.hostes.filter(m => !m.ia && !m.lider && (!famGm || famGm === m.senhor)).map(m => {
+                  const veio = m.origem && m.origem !== m.territorio ? [hexPorId.get(m.origem), hexPorId.get(m.territorio)] : []
+                  const pts = [m.territorio, ...m.ordens.filter(o => o.tipo === 'Marchar' || o.tipo === 'Atacar').map(o => o.alvo)].map(id => hexPorId.get(id)).filter(Boolean) as Hex[]
+                  return <g key={'gm' + m.senhor} className="gr-trajeto">
+                    {veio[0] && veio[1] && <line className="gr-veio" x1={veio[0].x} y1={veio[0].y} x2={veio[1].x} y2={veio[1].y} />}
+                    {pts.slice(1).map((b, i) => <g key={i}><line x1={pts[i].x} y1={pts[i].y} x2={b.x} y2={b.y} />
+                      <circle cx={b.x} cy={b.y} r="26" /><text x={b.x} y={b.y + 9}>{i + 1}</text></g>)}
+                  </g>
+                })}
+                {!modo && noMapa.filter(m => !m.lider && m.subida).map(m => {
+                  const a = hexPorId.get(m.territorio), b = hexPorId.get(m.subida!.alvo)
+                  return a && b && <g key={'s' + m.senhor} className="gr-subida">
+                    <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+                    <text x={b.x} y={b.y - 6}>subindo</text><text x={b.x} y={b.y + 26}>{m.subida!.faltam === 1 ? 'falta' : 'faltam'} {nOrdens(m.subida!.faltam)}</text>
+                  </g>
+                })}
+                {modo && alcModo.filter(a => modo.tipo === 'Atacar' || a.id !== (modo.slot === 0 ? hosteModo?.territorio : hosteModo?.origem2)).map(a => { const h = hexPorId.get(a.id); return h && <g key={'a' + a.id} className="gr-alvo">
+                  <polygon points={hexPts(h.x, h.y, mapa.raio - 4)} className={`gr-alc ${a.escalar ? 'escalar' : ''}`}
                     onClick={e => { e.stopPropagation(); darOrdem(modo.senhor, modo.slot, modo.tipo, a.id) }}>
-                    <title>{(h.lugar || h.regiao || (h.terreno === 'mar' ? 'Mar aberto (a tropa vai de navio)' : 'Terras sem nome')) + (a.escalar ? ' (escalada: leva mais de uma ordem)' : '')}</title>
-                  </polygon> })}
+                    <title>{(h.lugar || h.regiao || (h.terreno === 'mar' ? 'Mar aberto (a tropa vai de navio)' : 'Terras sem nome')) + (a.ordens ? `: ${nOrdens(a.ordens)}, chega em ${diaMes(a.chegada)}` : '')}</title>
+                  </polygon>
+                  {!!a.ordens && <><text x={h.x} y={h.y - 4}>{nOrdens(a.ordens)}</text><text className="dia" x={h.x} y={h.y + 28}>{diaMes(a.chegada)}</text></>}
+                </g> })}
               </svg>
             )}
           </div>
-          {modo && <div className="gr-modo">Clique num território aceso para a ordem {modo.slot + 1} ({NOME_ORDEM[modo.tipo]}). Laranja = montanha/neve, só escalando. No mar, a tropa vai de navio. <button onClick={() => setModo(undefined)}>cancelar</button></div>}
+          {modo && <div className="gr-modo">Clique num território aceso para a ordem {modo.slot + 1} ({NOME_ORDEM[modo.tipo]}). O número diz quantas ordens leva e a data, quando a tropa entra. Laranja = montanha ou neve: repita o destino até chegar. No mar, a tropa vai de navio. <button onClick={() => setModo(undefined)}>cancelar</button></div>}
           <div className="gr-ctrl">
             <button onClick={() => setVista(v => limita({ ...v, z: Math.min(4, v.z * 1.3) }))}>+</button>
             <button onClick={() => setVista(v => limita({ ...v, z: Math.max(1, v.z / 1.3) }))}>−</button>
@@ -293,13 +353,14 @@ export default function GuerraPage() {
 
         <aside className="gr-lado">
           <nav className="gr-abas">
-            <button className={aba === 'casas' ? 'on' : ''} onClick={() => setAba('casas')}>Casas</button>
-            <button className={aba === 'ranking' ? 'on' : ''} onClick={() => setAba('ranking')}>Ranking</button>
-            <button className={aba === 'decreto' ? 'on' : ''} onClick={() => setAba('decreto')}>Decreto</button>
-            <button className={aba === 'cronica' ? 'on' : ''} onClick={() => setAba('cronica')}>Crônica</button>
-            {logado && <button className={aba === 'espioes' ? 'on' : ''} onClick={() => setAba('espioes')}>Espiões</button>}
+            <button className={aba === 'casas' ? 'on' : ''} onClick={() => { fecharEnsaio(); setAba('casas') }}>Casas</button>
+            <button className={aba === 'ranking' ? 'on' : ''} onClick={() => { fecharEnsaio(); setAba('ranking') }}>Ranking</button>
+            <button className={aba === 'decreto' ? 'on' : ''} onClick={() => { fecharEnsaio(); setAba('decreto') }}>Decreto</button>
+            <button className={aba === 'cronica' ? 'on' : ''} onClick={() => { fecharEnsaio(); setAba('cronica') }}>Crônica</button>
+            {logado && <button className={aba === 'espioes' ? 'on' : ''} onClick={() => { fecharEnsaio(); setAba('espioes') }}>Espiões</button>}
+            {sessao.staff && <button className={aba === 'staff' ? 'on' : ''} onClick={abrirStaff}>Staff</button>}
             {sessao.staff && <a className="gr-aba-link" href="/guerra/decretos">Staff: decretos ↗</a>}
-            {minhas.length > 0 && <button className={aba === 'ordens' ? 'on' : ''} onClick={() => setAba('ordens')}>Ordens</button>}
+            {minhas.length > 0 && <button className={aba === 'ordens' ? 'on' : ''} onClick={() => { fecharEnsaio(); setAba('ordens') }}>Ordens</button>}
           </nav>
 
           {aba === 'ordens' && <div className="gr-ordens">
@@ -307,11 +368,12 @@ export default function GuerraPage() {
               <div key={m.senhor} className="gr-hc">
                 <b>Família {m.familia}</b> <small>{m.personagem} · {m.homens.toLocaleString('pt-BR')} homens</small>
                 <div className="gr-onde" onClick={() => setSel(m.territorio)}>Está em {nomeHex(m.territorio)}</div>
+                {m.subida && <p className="gr-subindo">Subindo para {nomeHex(m.subida.alvo)}: {m.subida.faltam === 1 ? 'falta' : 'faltam'} {nOrdens(m.subida.faltam)}. A tropa e o acampamento só mudam de lugar quando a subida termina. Mande marchar para lá de novo; outro destino perde a subida.</p>}
                 {m.lider ? <p>Sua hoste marcha sob outro estandarte: quem dá as ordens é o líder da união.</p> : [0, 1].map(slot => {
                   const o = m.ordens[slot]
                   const alvo = o.alvo ? nomeHex(o.alvo) : ''
                   return <div key={slot} className="gr-ordem">
-                    <span>Ordem {slot + 1}: <b>{NOME_ORDEM[o.tipo] ?? o.tipo}{alvo ? ' → ' + alvo : ''}</b></span>
+                    <span>Ordem {slot + 1}: <b>{NOME_ORDEM[o.tipo] ?? o.tipo}{alvo ? ' → ' + alvo : ''}</b>{(o.ordens ?? 1) > 1 ? ` (sobe; são ${nOrdens(o.ordens!)} até entrar, contando esta)` : ''}</span>
                     <div>
                       <button onClick={() => setModo({ senhor: m.senhor, slot, tipo: 'Marchar' })}>Marchar</button>
                       <button onClick={() => setModo({ senhor: m.senhor, slot, tipo: 'Atacar' })}>Atacar</button>
@@ -324,6 +386,50 @@ export default function GuerraPage() {
             <Link className="gr-aba-link" to="/guerra/familia">Gerir a família: cargos, barracas e tropa</Link>
             {msgOrdem && <p className="gr-msg">{msgOrdem}</p>}
             <small>Só você vê as suas ordens. Marchar para um território ocupado gera encontro (unir ou disputar); só Atacar gera batalha. A ordem 2 parte de onde a ordem 1 deixar a hoste.</small>
+          </div>}
+
+          {aba === 'staff' && <div className="gr-staff">
+            <small>Só a staff vê. No mapa: linha azul é de onde a tropa veio, linha dourada são as ordens da próxima rodada.</small>
+            {erroGm && <p className="gr-msg">{erroGm}</p>}
+            {!gm && !erroGm && <p className="gr-vazio">Lendo os relatórios...</p>}
+            {gm?.hostes.filter(h => !h.ia).sort((a, b) => b.falta - a.falta || b.distancia - a.distancia).map(h => {
+              const aberta = famGm === h.senhor
+              const ordens = h.ordens.filter(o => o.tipo !== 'Nenhuma')
+              return <div key={h.senhor} className="gr-hc" style={{ borderColor: cor(h.casa) }}>
+                <button className="gr-fam" onClick={() => { fecharEnsaio(); setFamGm(aberta ? undefined : h.senhor); setSel(aberta ? undefined : h.territorio) }}>
+                  <b>{h.familia}</b><em className={h.falta > 0 ? 'gr-perigo' : ''}>{h.taxa ? moedas(h.taxa) : 'sem taxa'}</em>
+                  <small>{h.nomeSenhor} · {nomeHex(h.territorio)}{h.distancia ? ` · ${h.distancia} de casa` : ' · em casa'}{h.falta > 0 ? ` · faltam ${moedas(h.falta)}` : ''}</small>
+                </button>
+                {aberta && <div className="gr-gm">
+                  {ensaio?.hoste.senhor === h.senhor ? <div className="gr-ensaio">
+                    <h4>Ensaio: nada aqui é gravado</h4>
+                    {[0, 1].map(slot => { const o = ensaio.hoste.ordens[slot]; return <div key={slot} className="gr-ordem">
+                      <span>Ordem {slot + 1}: <b>{NOME_ORDEM[o.tipo] ?? o.tipo}{o.alvo ? ' → ' + nomeHex(o.alvo) : ''}</b></span>
+                      <div>
+                        <button onClick={() => setModo({ senhor: h.senhor, slot, tipo: 'Marchar' })}>Marchar</button>
+                        <button onClick={() => setModo({ senhor: h.senhor, slot, tipo: 'Atacar' })}>Atacar</button>
+                        <button onClick={() => ordenarEnsaio(slot, 'Forragear', 0)}>Forragear</button>
+                        <button onClick={() => ordenarEnsaio(slot, 'Nenhuma', 0)}>Limpar</button>
+                      </div>
+                    </div> })}
+                    {ensaio.erro && <p className="gr-msg">{ensaio.erro}</p>}
+                    <ol>{ensaio.passos.map((p, i) => <li key={i}>{p}</li>)}</ol>
+                    <button className="gr-btn" onClick={() => ensaiar(h.senhor, h.ordens)}>Voltar às ordens reais</button> <button className="gr-btn" onClick={fecharEnsaio}>Fechar o ensaio</button>
+                  </div> : <button className="gr-btn" onClick={() => ensaiar(h.senhor, h.ordens)}>Ensaiar ordens com esta tropa</button>}
+                  <p><b>Taxa da próxima rodada:</b> {h.taxa ? moedas(h.taxa) : 'nada, está em casa ou no território vizinho'}.{h.taxa > 0 && (h.falta > 0 ? ` O cofre não cobre: faltam ${moedas(h.falta)}. Sem isso, perde 20% da tropa e 15 de moral.` : ' O cofre cobre.')}</p>
+                  {h.taxaDepois !== h.taxa && <p><b>Na rodada seguinte,</b> se as ordens derem certo: {moedas(h.taxaDepois)} ({h.distanciaDepois} de casa).</p>}
+                  <p><b>Cofre:</b> {moedas(h.tesouro)} em moedas, mantimentos {h.suprimento}, madeira {h.material[0]}, metal {h.material[1]}, tecido {h.material[2]}, reagentes {h.reagentes}</p>
+                  <p><b>Tropa:</b> {h.homens.toLocaleString('pt-BR')} homens, {h.feridos} feridos, moral {h.moral}, equipamento {h.equipamento}, comitiva {h.comitiva}</p>
+                  <p><b>Ordens:</b> {ordens.length ? ordens.map(o => (NOME_ORDEM[o.tipo] ?? o.tipo) + (o.alvo ? ' → ' + nomeHex(o.alvo) : '')).join('; ') : 'nenhuma ainda'}</p>
+                  {h.escalada > 0 && <p><b>Escalando</b> rumo a {nomeHex(h.escaladaAlvo)} ({h.faltam === 1 ? 'falta' : 'faltam'} {nOrdens(h.faltam ?? 1)})</p>}
+                  <p><b>Barracas:</b> {h.barracas.join(', ') || 'só a de Comando'}</p>
+                  <p><b>Decreto:</b> {h.votou ? 'já votou' : 'ainda não votou'}</p>
+                  <h4>Rodadas pagas</h4>
+                  {gm.extrato.filter(e => e.senhor === h.senhor).map((e, i) => <p key={i}>Ciclo {e.ciclo}, {e.lugar}: {e.taxa ? moedas(e.taxa) : 'sem taxa'}{e.casa > 0 ? `, a Casa ajudou com ${moedas(e.casa)}` : ''}{e.desertores > 0 ? `, ${e.desertores} desertaram` : ''}</p>)}
+                  {!gm.extrato.some(e => e.senhor === h.senhor) && <p className="gr-vazio">Nenhuma registrada ainda.</p>}
+                </div>}
+              </div>
+            })}
           </div>}
 
           {aba === 'casas' && <div className="gr-casas">
