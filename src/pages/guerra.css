@@ -212,3 +212,20 @@
 .gr-ensaio li { margin: 4px 0; }
 .gr-btn { padding: 6px 10px; background: #d8b46a22; border: 1px solid #d8b46a88; border-radius: 6px; color: #f0e2c4; cursor: pointer; }
 .gr-btn:hover { background: #d8b46a44; }
+
+/* mão da staff: plano das tropas do servidor, escolha de lugar e formulário */
+.gr-trajeto.ia line { stroke: #ff8a6a; }
+.gr-trajeto.ia circle { stroke: #ff8a6a; }
+.gr-trajeto.ia text { fill: #ff8a6a; }
+.gr-trajeto line.gr-rumo { stroke-width: 5; stroke-dasharray: 4 18; }
+.gr-escolhe { fill: #8fc8ff; fill-opacity: .06; stroke: #8fc8ff; stroke-opacity: .35; stroke-width: 3; cursor: crosshair; }
+.gr-escolhe:hover { fill-opacity: .4; }
+.gr-marcado { fill: #8fc8ff; fill-opacity: .35; stroke: #8fc8ff; stroke-width: 7; pointer-events: none; }
+.gr-form label { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; margin: 6px 0; }
+.gr-form label span { display: flex; gap: 6px; }
+.gr-staff input, .gr-staff select { min-width: 0; max-width: 100%; padding: 5px 8px; background: #120d08; border: 1px solid #d8b46a66; border-radius: 6px; color: #f0e2c4; font: inherit; }
+.gr-form label > input, .gr-form label > select, .gr-form span input { width: 100%; }
+.gr-staff .gr-btn { margin: 3px 0; }
+.gr-btn:disabled { opacity: .45; cursor: default; }
+.gr-staff > .gr-btn, .gr-form > .gr-btn { display: block; margin: 8px 0; }
+.gr-form label span select { flex: 0 0 68px; }

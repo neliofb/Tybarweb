@@ -280,7 +280,7 @@ function TopicoMarcha() {
 
       <h2>As leis da estrada</h2>
       <ul>
-        <li>A marcha liga o <b>acampamento</b> da família a <b>Zharkia, Hyvitorn, Khumarin, Zanshirden e Asanien</b>, na ida e na volta. De uma cidade a outra não há marcha.</li>
+        <li>A marcha liga o <b>acampamento</b> da família a <b>Zharkia, Rothenien, Hyvitorn, Khumarin, Zanshirden e Asanien</b>, na ida e na volta. De uma cidade a outra não há marcha.</li>
         <li>Só o <b>Senhor</b> dá a ordem, e o <b>intendente</b> precisa estar por perto do começo ao fim.</li>
         <li>Ninguém marcha no meio de uma luta.</li>
         <li>Acampamento no mar só se alcança de navio.</li>

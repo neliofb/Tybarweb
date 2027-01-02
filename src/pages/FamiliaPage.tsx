@@ -109,8 +109,8 @@ export default function FamiliaPage() {
             <Confirma id="soldo" texto="Guardar no cofre" pergunta="Confirmar?" desligado={!(+valor > 0)} fazer={() => agir({ senhor: f.senhor, acao: 'soldo', valor: Math.floor(+valor) }, `${moeda(Math.floor(+valor))} guardados no cofre da família.`)} />
           </div>
           {f.pode.recrutar && <div className="fam-linha">
-            <Confirma id="r250" texto={`Recrutar 250 (${moeda(f.recruta250)})`} pergunta="Confirmar o recrutamento?" fazer={() => agir({ senhor: f.senhor, acao: 'recrutar', valor: 250 }, 'Mais 250 homens na hoste.')} />
-            <Confirma id="r1000" texto={`Recrutar 1.000 (${moeda(f.recruta1000)})`} pergunta="Confirmar o recrutamento?" fazer={() => agir({ senhor: f.senhor, acao: 'recrutar', valor: 1000 }, 'Mais 1.000 homens na hoste.')} />
+            <Confirma id="r250" texto={`Recrutar 250 (${moeda(f.recruta250)})`} pergunta="Recrutar? Sai das moedas do cofre; o que faltar, do seu banco." fazer={() => agir({ senhor: f.senhor, acao: 'recrutar', valor: 250 }, 'Mais 250 homens na hoste.')} />
+            <Confirma id="r1000" texto={`Recrutar 1.000 (${moeda(f.recruta1000)})`} pergunta="Recrutar? Sai das moedas do cofre; o que faltar, do seu banco." fazer={() => agir({ senhor: f.senhor, acao: 'recrutar', valor: 1000 }, 'Mais 1.000 homens na hoste.')} />
           </div>}
           <small>O dinheiro sai da mochila ou do banco de {f.personagem}.</small>
         </section>
